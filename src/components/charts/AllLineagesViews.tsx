@@ -215,7 +215,7 @@ export function FengShuiView({ data, locale }: { data: FengShuiResult; locale: L
               : `${data.targetYear} Xuan Kong Annual Flying Stars (Center Star ${data.centerFlyingStar})`}
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
           {LUOSHU_LAYOUT.map((pNum) => {
             const cell = byPalace.get(pNum);
             if (!cell) return null;
@@ -228,13 +228,13 @@ export function FengShuiView({ data, locale }: { data: FengShuiResult; locale: L
                 ? 'border-rose-500/40 bg-rose-500/10'
                 : 'border-slate-700 bg-slate-950/70';
             return (
-              <div key={pNum} className={`rounded-xl border p-3 ${style}`}>
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <div key={pNum} className={`rounded-xl border p-2 text-[10.5px] sm:p-3 sm:text-xs ${style}`}>
+                <div className="flex items-center justify-between text-[9.5px] text-slate-400 sm:text-[10px]">
                   <span>{cell.direction[locale]}</span>
-                  <span className="font-mono-astro text-sm font-bold text-[#f8e7bc]">★ {cell.starNum}</span>
+                  <span className="font-mono-astro text-xs font-bold text-[#f8e7bc] sm:text-sm">★ {cell.starNum}</span>
                 </div>
-                <div className="mt-1 font-semibold text-white">{cell.starName[locale]}</div>
-                <p className="mt-1 text-[10.5px] leading-relaxed text-slate-300">{cell.advice[locale]}</p>
+                <div className="mt-1 font-semibold leading-snug text-white">{cell.starName[locale]}</div>
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-300 sm:text-[10.5px]">{cell.advice[locale]}</p>
               </div>
             );
           })}

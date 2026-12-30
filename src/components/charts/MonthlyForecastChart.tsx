@@ -43,8 +43,8 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
 
   return (
     <div className="space-y-5">
-      {/* Interactive SVG Fortune Wave */}
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+      {/* Interactive SVG Fortune Wave (fluidly scales across mobile, tablet & desktop) */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3 sm:p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#f0d593]">
             {locale === 'zh-TW'
@@ -58,7 +58,7 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
           </div>
         </div>
 
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full min-w-[540px]">
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full">
           <defs>
             <linearGradient id="monthArea" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#d4af63" stopOpacity="0.38" />

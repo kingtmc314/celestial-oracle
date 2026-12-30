@@ -33,7 +33,7 @@ export function QiMenGrid({ data, locale }: Props) {
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {LUOSHU_LAYOUT.map((num) => {
           const p = byNum.get(num);
           if (!p) return null;
@@ -45,17 +45,17 @@ export function QiMenGrid({ data, locale }: Props) {
               : 'border-slate-700/70 bg-slate-950/70';
 
           return (
-            <div key={num} className={`rounded-xl border p-3 text-xs ${border}`}>
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span>{p.direction[locale]}</span>
-                <span className="font-mono-astro">{p.trigram[locale]}</span>
+            <div key={num} className={`rounded-xl border p-2 text-[10.5px] sm:p-3 sm:text-xs ${border}`}>
+              <div className="flex items-center justify-between gap-1 text-[9.5px] text-slate-400 sm:text-[10px]">
+                <span className="truncate">{p.direction[locale]}</span>
+                <span className="font-mono-astro shrink-0">{p.trigram[locale].split('（')[0]}</span>
               </div>
-              <div className="my-2 flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-sky-300">{p.deity[locale].split('（')[0]}</div>
-                  <div className="font-semibold text-[#f8e7bc]">{p.star[locale].split('（')[0]}</div>
+              <div className="my-1.5 flex items-center justify-between gap-1 sm:my-2">
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] text-sky-300 sm:text-[11px]">{p.deity[locale].split('（')[0]}</div>
+                  <div className="truncate font-semibold text-[#f8e7bc]">{p.star[locale].split('（')[0]}</div>
                   <div
-                    className={`mt-0.5 font-bold ${
+                    className={`mt-0.5 truncate font-bold ${
                       p.auspiciousness === 'auspicious'
                         ? 'text-emerald-300'
                         : p.auspiciousness === 'caution'
@@ -66,11 +66,11 @@ export function QiMenGrid({ data, locale }: Props) {
                     {p.door[locale].split('（')[0]}
                   </div>
                 </div>
-                <div className="flex flex-col items-center rounded bg-slate-900/90 px-2 py-1 font-serif-celestial text-sm">
+                <div className="flex shrink-0 flex-col items-center rounded bg-slate-900/90 px-1.5 py-0.5 font-serif-celestial text-xs sm:px-2 sm:py-1 sm:text-sm">
                   <span className="text-[#f0d593]" title="天盤干">
                     {p.heavenStem}
                   </span>
-                  <span className="text-[10px] text-slate-500">—</span>
+                  <span className="text-[9px] text-slate-500">—</span>
                   <span className="text-slate-300" title="地盤干">
                     {p.earthStem}
                   </span>

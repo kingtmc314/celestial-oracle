@@ -128,8 +128,8 @@ export function ZiWeiGrid({ data, locale }: Props) {
         {/* Row 1 Left */}
         {renderPalaceCell('辰')}
 
-        {/* Center Courtyard spanning 2x2 on md+ */}
-        <div className="col-span-2 row-span-2 flex flex-col justify-between rounded-xl border border-[#d4af63]/40 bg-gradient-to-br from-[#121a36] to-[#080d1d] p-4">
+        {/* Center Courtyard: top full-width banner on mobile, classic 2x2 center courtyard on md+ */}
+        <div className="order-first col-span-2 flex flex-col justify-between rounded-xl border border-[#d4af63]/40 bg-gradient-to-br from-[#121a36] to-[#080d1d] p-3.5 sm:p-4 md:order-none md:row-span-2">
           <div className="text-center">
             <div className="text-[11px] uppercase tracking-[0.2em] text-[#d4af63]">
               {locale === 'zh-TW' ? '紫微斗數中宮命盤' : 'Zi Wei Dou Shu Astrolabe'}

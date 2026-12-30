@@ -44,10 +44,19 @@ export function buildPlainTextSummary(report: FullPredictionReport, locale: Loca
   }
 
   return [
-    `✦ Celestial Oracle · 12-System Master Synthesis Report ✦`,
+    `✦ Celestial Oracle · 24-School Master Synthesis Report ✦`,
     `Archetype: ${synthesis.archetypeTitle.en}`,
     `Cross-System Resonance: ${synthesis.overallResonanceScore}% (Ephemeris Error ${precision.computationalTolerancePct}% < 0.005%)`,
     `True Solar Time: ${precision.trueSolarTimeDisplay}`,
+    ``,
+    `[One-Sentence Verdict]`,
+    synthesis.masterDigest.oneSentenceVerdict.en,
+    ``,
+    `[Top 3 DOs]`,
+    ...synthesis.masterDigest.threeDos.map((d) => `✓ ${d.en}`),
+    ``,
+    `[Top 3 DON'Ts]`,
+    ...synthesis.masterDigest.threeDonts.map((d) => `✕ ${d.en}`),
     ``,
     `[Executive Summary]`,
     synthesis.executiveSummary.en,
@@ -68,9 +77,10 @@ export function buildPlainTextSummary(report: FullPredictionReport, locale: Loca
 }
 
 export async function generateJpgDataUrl(element: HTMLElement): Promise<string> {
+  const isCompactDevice = typeof window !== 'undefined' && window.innerWidth < 768;
   return toJpeg(element, {
     quality: 0.93,
-    pixelRatio: 2,
+    pixelRatio: isCompactDevice ? 1.5 : 2,
     backgroundColor: '#060913',
     cacheBust: false,
     filter: (node) => {
@@ -85,9 +95,10 @@ export async function generateJpgDataUrl(element: HTMLElement): Promise<string> 
 export async function generateMultiPagePdfDataUrl(
   element: HTMLElement
 ): Promise<{ dataUrl: string; blob: Blob; base64: string }> {
+  const isCompactDevice = typeof window !== 'undefined' && window.innerWidth < 768;
   const imgDataUrl = await toJpeg(element, {
     quality: 0.9,
-    pixelRatio: 1.75,
+    pixelRatio: isCompactDevice ? 1.35 : 1.75,
     backgroundColor: '#060913',
     cacheBust: false,
     filter: (node) => {

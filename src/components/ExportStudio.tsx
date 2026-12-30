@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   FileImage,
+  FileJson,
   FileText,
   Mail,
   MessageCircle,
@@ -12,7 +13,7 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { FullPredictionReport, Locale } from '@/lib/types';
+import { FullPredictionReport, Locale, PredictionInput } from '@/lib/types';
 import {
   buildPlainTextSummary,
   dataUrlToFile,
@@ -23,12 +24,13 @@ import {
 
 interface Props {
   report: FullPredictionReport;
+  input: PredictionInput;
   locale: Locale;
   summaryCardRef: React.RefObject<HTMLDivElement | null>;
   fullReportRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function ExportStudio({ report, locale, summaryCardRef, fullReportRef }: Props) {
+export function ExportStudio({ report, input, locale, summaryCardRef, fullReportRef }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [shareFormat, setShareFormat] = useState<'pdf' | 'jpg'>('pdf');
@@ -48,9 +50,31 @@ export function ExportStudio({ report, locale, summaryCardRef, fullReportRef }: 
       .catch(() => setSmtpReady(false));
   }, []);
 
-  const fileStamp = report.inputEcho.birthDate.replace(/-/g, '');
+  const fileStamp = report.inputEcho.birthDate.replace(/[^0-9]/g, '').slice(0, 8) || 'report';
   const pdfFilename = `Celestial-Oracle-Dossier-${fileStamp}.pdf`;
   const jpgFilename = `Celestial-Oracle-Summary-${fileStamp}.jpg`;
+  const jsonFilename = `Celestial-Oracle-Profile-${fileStamp}.json`;
+
+  const handleDownloadProfileJson = () => {
+    const payload = JSON.stringify(
+      {
+        version: '24-school-v1',
+        privacyNotice: '100% local zero-cloud transfer file. Never uploaded to any server.',
+        celestialOracleProfile: input,
+      },
+      null,
+      2
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    triggerLocalDownload(url, jsonFilename);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setStatusMsg(
+      locale === 'zh-TW'
+        ? `已下載跨裝置設定檔（${jsonFilename}），可透過 AirDrop / WhatsApp 傳到手機或他機直接匯入（零雲端）。`
+        : `Downloaded local transfer file (${jsonFilename})—AirDrop or share to another device to re-import with zero cloud.`
+    );
+  };
 
   const handleDownloadJpg = async () => {
     if (!summaryCardRef.current) return;
@@ -160,7 +184,7 @@ export function ExportStudio({ report, locale, summaryCardRef, fullReportRef }: 
       const subject =
         locale === 'zh-TW'
           ? `天機全維度命理合參命書 (${report.inputEcho.birthDate})`
-          : `Celestial Oracle 12-System Dossier (${report.inputEcho.birthDate})`;
+          : `Celestial Oracle 24-School Master Dossier (${report.inputEcho.birthDate})`;
       const filename = shareFormat === 'jpg' ? jpgFilename : pdfFilename;
 
       // If local SMTP is configured in .env.local and user entered an email, dispatch directly from RAM
@@ -285,7 +309,16 @@ export function ExportStudio({ report, locale, summaryCardRef, fullReportRef }: 
           className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500"
         >
           <Printer className="h-4 w-4" />
-          {locale === 'zh-TW' ? '系統列印 / 存為向量 PDF' : 'System Print / Vector PDF'}
+          {locale === 'zh-TW' ? '系統列印 / 向量 PDF' : 'System Print / Vector PDF'}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDownloadProfileJson}
+          className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+        >
+          <FileJson className="h-4 w-4" />
+          {locale === 'zh-TW' ? '跨裝置本機備份 (.json)' : 'Cross-Device File (.json)'}
         </button>
 
         {/* Format toggle for Email / WhatsApp */}

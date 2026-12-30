@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { FullPredictionReport, Locale } from '@/lib/types';
+import { FullPredictionReport, Locale, PredictionInput } from '@/lib/types';
 import { ResonanceRadar } from './charts/ResonanceRadar';
 import { MonthlyForecastChart } from './charts/MonthlyForecastChart';
 import { MasterDigestView } from './MasterDigestView';
@@ -49,6 +49,7 @@ import { ExportStudio } from './ExportStudio';
 
 interface Props {
   report: FullPredictionReport;
+  input: PredictionInput;
   locale: Locale;
   onEditInputs: () => void;
 }
@@ -56,7 +57,7 @@ interface Props {
 type PillarTab = 'all' | 'eastern' | 'western' | 'holistic';
 type ViewMode = 'digest' | 'full';
 
-export function Dashboard({ report, locale, onEditInputs }: Props) {
+export function Dashboard({ report, input, locale, onEditInputs }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('digest');
   const [tab, setTab] = useState<PillarTab>('all');
   const summaryCardRef = useRef<HTMLDivElement>(null);
@@ -101,6 +102,7 @@ export function Dashboard({ report, locale, onEditInputs }: Props) {
       {/* Export & Local Delivery Studio */}
       <ExportStudio
         report={report}
+        input={input}
         locale={locale}
         summaryCardRef={summaryCardRef}
         fullReportRef={fullReportRef}

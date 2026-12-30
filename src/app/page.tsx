@@ -80,6 +80,7 @@ export default function HomePage() {
         {report ? (
           <Dashboard
             report={report}
+            input={input}
             locale={locale}
             onEditInputs={() => setReport(null)}
           />

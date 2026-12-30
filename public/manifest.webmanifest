@@ -1,0 +1,31 @@
+{
+  "name": "天機全維度命理觀星台 · Celestial Oracle",
+  "short_name": "天機觀星台",
+  "description": "24-School Full-Lineage Eastern, Western & Holistic Metaphysics (100% Local Zero-Cloud)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

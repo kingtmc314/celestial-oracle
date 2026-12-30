@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Upload,
   User,
 } from 'lucide-react';
 import {
@@ -51,6 +52,48 @@ export function IntakeWizard({
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [cityQuery, setCityQuery] = useState('');
   const [showCustomCoords, setShowCustomCoords] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImportProfile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const profile = parsed?.celestialOracleProfile ? parsed.celestialOracleProfile : parsed;
+        if (profile && typeof profile.birthDate === 'string' && profile.city?.timezone) {
+          onChange({
+            ...value,
+            ...profile,
+            calibration: {
+              ...(value.calibration || {}),
+              ...(profile.calibration || {}),
+            },
+            currentReality: {
+              ...(value.currentReality || {}),
+              ...(profile.currentReality || {}),
+            },
+          });
+          setImportNotice(
+            locale === 'zh-TW'
+              ? `✓ 已於本機載入跨裝置設定檔（${profile.birthDate} · ${profile.city.nameZh || profile.city.nameEn}），可直接點擊排盤！`
+              : `✓ Loaded cross-device profile locally (${profile.birthDate} · ${profile.city.nameEn})—ready to calculate!`
+          );
+        } else {
+          setImportNotice(
+            locale === 'zh-TW' ? '檔案格式不符，請選擇本系統匯出的 .json 設定檔。' : 'Invalid profile JSON file.'
+          );
+        }
+      } catch {
+        setImportNotice(locale === 'zh-TW' ? '無法讀取此檔案，請確認為有效 JSON。' : 'Could not parse JSON file.');
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
 
   const cityResults = useMemo(() => searchOfflineCities(cityQuery, 12), [cityQuery]);
 
@@ -150,7 +193,37 @@ export function IntakeWizard({
       </div>
 
       {/* Main Step Card */}
-      <div className="glass-panel rounded-2xl p-5 sm:p-7">
+      <div className="glass-panel rounded-2xl p-4 sm:p-7">
+        {/* Zero-Cloud Cross-Device Import Bar */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3 text-[11px]">
+          <span className="text-slate-400">
+            {locale === 'zh-TW'
+              ? '📱 支援手機／平板／電腦全裝置離線使用（可從他機匯入本機設定檔）'
+              : '📱 Mobile, Tablet & Desktop Ready (Zero-Cloud Local Import)'}
+          </span>
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportProfile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1 font-medium text-[#f0d593] transition hover:border-[#d4af63]"
+            >
+              <Upload className="h-3 w-3" />
+              {locale === 'zh-TW' ? '匯入跨裝置本機檔 (.json)' : 'Import Local Profile (.json)'}
+            </button>
+          </div>
+        </div>
+        {importNotice && (
+          <div className="mb-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+            {importNotice}
+          </div>
+        )}
         {/* STEP 1: CORE BIRTH COORDINATES */}
         {step === 1 && (
           <div className="space-y-6">
@@ -199,7 +272,7 @@ export function IntakeWizard({
                   min="1905-01-01"
                   max="2030-12-31"
                   onChange={(e) => update({ birthDate: e.target.value })}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 font-mono-astro text-sm text-white outline-none focus:border-[#d4af63]"
+                  className="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 font-mono-astro text-sm text-white outline-none focus:border-[#d4af63]"
                 />
                 {value.calendarType === 'lunar' && (
                   <label className="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-emerald-300">
@@ -238,7 +311,7 @@ export function IntakeWizard({
                   value={value.birthTime}
                   disabled={Boolean(value.birthTimeUnknown)}
                   onChange={(e) => update({ birthTime: e.target.value })}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 font-mono-astro text-sm text-white outline-none focus:border-[#d4af63] disabled:opacity-40"
+                  className="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 font-mono-astro text-sm text-white outline-none focus:border-[#d4af63] disabled:opacity-40"
                 />
                 {!value.birthTimeUnknown && (
                   <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">

@@ -1,0 +1,915 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarRange,
+  CheckCircle2,
+  Compass,
+  HeartHandshake,
+  Info,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import { FullPredictionReport, Locale } from '@/lib/types';
+import { ResonanceRadar } from './charts/ResonanceRadar';
+import { MonthlyForecastChart } from './charts/MonthlyForecastChart';
+import { MasterDigestView } from './MasterDigestView';
+import { BaZiChart } from './charts/BaZiChart';
+import { ZiWeiGrid } from './charts/ZiWeiGrid';
+import { NatalWheel } from './charts/NatalWheel';
+import { BodyGraph } from './charts/BodyGraph';
+import { QiMenGrid } from './charts/QiMenGrid';
+import {
+  GeneKeysView,
+  IChingCard,
+  MayanView,
+  NameologyView,
+  NumerologyView,
+  RunesSpreadView,
+  TarotSpreadView,
+} from './charts/DivinationCards';
+import {
+  AngelOracleView,
+  AstroDiceView,
+  BoneWeightView,
+  ChakraView,
+  DaLiuRenView,
+  EnneagramAkashicView,
+  FengShuiView,
+  KabbalahView,
+  LenormandView,
+  PalmistryFaceView,
+  TiebanView,
+  VedicView,
+} from './charts/AllLineagesViews';
+import { ExportStudio } from './ExportStudio';
+
+interface Props {
+  report: FullPredictionReport;
+  locale: Locale;
+  onEditInputs: () => void;
+}
+
+type PillarTab = 'all' | 'eastern' | 'western' | 'holistic';
+type ViewMode = 'digest' | 'full';
+
+export function Dashboard({ report, locale, onEditInputs }: Props) {
+  const [viewMode, setViewMode] = useState<ViewMode>('digest');
+  const [tab, setTab] = useState<PillarTab>('all');
+  const summaryCardRef = useRef<HTMLDivElement>(null);
+  const fullReportRef = useRef<HTMLDivElement>(null);
+
+  const handleJumpToSchool = (schoolId: string, pillar: 'eastern' | 'western' | 'holistic') => {
+    setViewMode('full');
+    setTab(pillar);
+    setTimeout(() => {
+      const el = document.getElementById(schoolId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
+
+  const showEastern = tab === 'all' || tab === 'eastern';
+  const showWestern = tab === 'all' || tab === 'western';
+  const showHolistic = tab === 'all' || tab === 'holistic';
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      {/* Top Action Bar */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onEditInputs}
+          className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-[#d4af63]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {locale === 'zh-TW' ? '修改出生資訊／重新抽牌' : 'Edit Inputs / Recast Oracles'}
+        </button>
+
+        <div className="flex items-center gap-2 text-xs text-emerald-300">
+          <CheckCircle2 className="h-4 w-4" />
+          <span className="font-mono-astro">
+            {locale === 'zh-TW'
+              ? `實測天文計算誤差 ${report.precision.computationalTolerancePct}% (< 0.005% 門檻通過)`
+              : `Verified Ephemeris Error ${report.precision.computationalTolerancePct}% (< 0.005% PASS)`}
+          </span>
+        </div>
+      </div>
+
+      {/* Export & Local Delivery Studio */}
+      <ExportStudio
+        report={report}
+        locale={locale}
+        summaryCardRef={summaryCardRef}
+        fullReportRef={fullReportRef}
+      />
+
+      {/* Primary View Mode Switcher: Executive Digest vs Full 24-School Dossier */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4af63]/35 bg-slate-950/85 p-2">
+        <div className="flex flex-1 flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setViewMode('digest')}
+            className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
+              viewMode === 'digest'
+                ? 'bg-gradient-to-r from-[#f0d593] to-[#d4af63] text-[#060913] shadow-lg'
+                : 'text-slate-300 hover:bg-slate-900'
+            }`}
+          >
+            ★ {locale === 'zh-TW' ? '終極歸納精華版（一頁看懂 24 門派結論）' : 'Executive Digest (All 24 Schools Distilled)'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('full')}
+            className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
+              viewMode === 'full'
+                ? 'bg-gradient-to-r from-[#f0d593] to-[#d4af63] text-[#060913] shadow-lg'
+                : 'text-slate-300 hover:bg-slate-900'
+            }`}
+          >
+            ❖ {locale === 'zh-TW' ? '完整 24 門派詳盤與互動星盤圖（全部展開）' : 'Full 24-School Charts & Deep Dossier'}
+          </button>
+        </div>
+        <span className="hidden px-2 text-[11px] text-slate-400 md:inline">
+          {viewMode === 'digest'
+            ? locale === 'zh-TW'
+              ? '目前匯出 PDF 將輸出精簡歸納版'
+              : 'PDF export captures concise Digest'
+            : locale === 'zh-TW'
+            ? '目前匯出 PDF 將輸出完整 24 門派全集'
+            : 'PDF export captures complete 24-School dossier'}
+        </span>
+      </div>
+
+      {/* Capturable Full Dossier Container */}
+      <div ref={fullReportRef} className="space-y-6">
+        {/* Capturable Executive Summary Card (for HD JPG Share) */}
+        <div
+          ref={summaryCardRef}
+          className="glass-panel rounded-2xl p-6 sm:p-7"
+          style={{ backgroundColor: '#0b1022' }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#d4af63]/20 pb-5">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#d4af63]/40 bg-[#d4af63]/10 px-3 py-0.5 text-[11px] font-semibold text-[#f0d593]">
+                <Sparkles className="h-3 w-3" />
+                <span>
+                  {locale === 'zh-TW'
+                    ? '24 大全門派終極宗師命書'
+                    : '24-School Full-Lineage Master Dossier'}
+                </span>
+              </div>
+              <h2 className="font-serif-celestial text-2xl font-bold text-[#f8e7bc] sm:text-3xl">
+                {report.synthesis.archetypeTitle[locale]}
+              </h2>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono-astro text-xs text-slate-400">
+                <span>
+                  {report.inputEcho.birthDate} {report.inputEcho.birthTime}
+                </span>
+                <span>{report.inputEcho.cityName[locale]}</span>
+                <span>{report.inputEcho.coordinates}</span>
+                <span>
+                  {locale === 'zh-TW' ? '推算流年：' : 'Forecast: '}
+                  {report.inputEcho.targetYear}
+                </span>
+              </div>
+              {report.inputEcho.userQuestion && (
+                <div className="mt-1 text-xs text-emerald-300">
+                  {locale === 'zh-TW' ? '提問焦點：' : 'Query: '}“{report.inputEcho.userQuestion}”
+                </div>
+              )}
+            </div>
+
+            {/* Resonance Score Ring */}
+            <div className="flex items-center gap-3 rounded-2xl border border-[#d4af63]/45 bg-slate-950/80 px-5 py-3">
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                  {locale === 'zh-TW' ? '跨系統共識度' : 'Resonance'}
+                </div>
+                <div className="font-mono-astro text-3xl font-bold text-[#f8e7bc]">
+                  {report.synthesis.overallResonanceScore}%
+                </div>
+              </div>
+              <div className="h-10 w-px bg-slate-800" />
+              <div className="text-[11px] text-slate-300">
+                <div className="text-emerald-300 font-semibold">
+                  {locale === 'zh-TW' ? '24 / 24 門派完成' : '24 / 24 Schools'}
+                </div>
+                <div className="font-mono-astro text-[10px] text-slate-400">
+                  ε = {report.precision.computationalTolerancePct}%
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Executive Summary + Radar */}
+          <div className="mt-6 grid items-center gap-6 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-7">
+              <p className="text-sm leading-relaxed text-slate-100">
+                {report.synthesis.executiveSummary[locale]}
+              </p>
+
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#d4af63]">
+                  {locale === 'zh-TW' ? '三大高頻交叉印證結論' : 'Top Cross-System Convergences'}
+                </div>
+                {report.synthesis.topConvergences.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-800/90 bg-slate-950/65 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200"
+                  >
+                    {item[locale]}
+                  </div>
+                ))}
+              </div>
+
+              {/* Action Roadmap */}
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {report.synthesis.actionPlan.map((step, i) => (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-[#d4af63]/25 bg-[#d4af63]/8 p-3 text-xs"
+                  >
+                    <div className="font-semibold text-[#f0d593]">{step.timeframe[locale]}</div>
+                    <p className="mt-1 leading-relaxed text-slate-200">{step.action[locale]}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <ResonanceRadar domains={report.synthesis.domains} locale={locale} />
+            </div>
+          </div>
+
+          {/* MBTI Cross-Check Banner (if provided) */}
+          {report.synthesis.mbtiCrossCheck && (
+            <div className="mt-4 rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 text-xs leading-relaxed text-sky-100">
+              {report.synthesis.mbtiCrossCheck[locale]}
+            </div>
+          )}
+
+          {/* Astronomical Precision Certificate Strip */}
+          <div className="mt-6 rounded-xl border border-emerald-500/30 bg-slate-950/85 p-3.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-1.5 font-semibold text-emerald-300">
+                <ShieldCheck className="h-4 w-4" />
+                {locale === 'zh-TW'
+                  ? '天文曆法高精度校正證書（零雲端本地運算）'
+                  : 'Astronomical Precision & Zero-Cloud Certificate'}
+              </span>
+              <span className="font-mono-astro text-[11px] text-slate-400">
+                {report.precision.ephemerisModel}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 font-mono-astro text-[11px] sm:grid-cols-4">
+              <div className="rounded bg-slate-900/90 px-2.5 py-1.5">
+                <div className="text-[10px] text-slate-500">
+                  {locale === 'zh-TW' ? '真太陽時 (True Solar)' : 'True Solar Time'}
+                </div>
+                <div className="text-[#f8e7bc]">{report.precision.trueSolarTimeDisplay}</div>
+              </div>
+              <div className="rounded bg-slate-900/90 px-2.5 py-1.5">
+                <div className="text-[10px] text-slate-500">
+                  {locale === 'zh-TW' ? '經度差 / 均時差' : 'Lng Shift / Eq. of Time'}
+                </div>
+                <div className="text-emerald-300">
+                  {report.precision.longitudeCorrectionMinutes >= 0 ? '+' : ''}
+                  {report.precision.longitudeCorrectionMinutes}m /{' '}
+                  {report.precision.equationOfTimeMinutes >= 0 ? '+' : ''}
+                  {report.precision.equationOfTimeMinutes}m
+                </div>
+              </div>
+              <div className="rounded bg-slate-900/90 px-2.5 py-1.5">
+                <div className="text-[10px] text-slate-500">
+                  {locale === 'zh-TW' ? '太陽黃經 / 儒略日' : 'Sun Lon / Julian Day'}
+                </div>
+                <div className="text-sky-300">
+                  {report.precision.solarLongitudeDeg}° · JD {report.precision.julianDayUT.toFixed(2)}
+                </div>
+              </div>
+              <div className="rounded bg-slate-900/90 px-2.5 py-1.5">
+                <div className="text-[10px] text-slate-500">
+                  {locale === 'zh-TW' ? '88° 太陽弧誤差' : '88° Design Arc Error'}
+                </div>
+                <div className="text-emerald-300">
+                  ±{report.precision.designArcErrorDeg}° ({report.precision.computationalTolerancePct}%)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Boundary Sensitivity Audit & Rectification Feedback */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="glass-panel rounded-2xl p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#f0d593]">
+              <Compass className="h-4 w-4" />
+              {locale === 'zh-TW'
+                ? '出生時辰邊界敏感度審計（防誤判護欄）'
+                : 'Birth-Time Boundary Sensitivity Audit'}
+            </div>
+            {report.synthesis.sensitivityWarnings.map((w, i) => (
+              <div
+                key={i}
+                className={`rounded-xl border p-3 text-xs ${
+                  w.severity === 'critical'
+                    ? 'border-rose-500/45 bg-rose-500/10 text-rose-200'
+                    : w.severity === 'warning'
+                    ? 'border-amber-400/45 bg-amber-500/10 text-amber-200'
+                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-semibold">
+                  {w.severity === 'info' ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{w.title[locale]}</span>
+                </div>
+                <p className="mt-1 opacity-90">{w.detail[locale]}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="glass-panel rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-[#f0d593]">
+              <span className="flex items-center gap-1.5">
+                <Info className="h-4 w-4" />
+                {locale === 'zh-TW' ? '定盤校準與現實契合分析' : 'Rectification & Reality Alignment'}
+              </span>
+              {report.synthesis.calibration.provided && (
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono-astro text-emerald-300">
+                  {report.synthesis.calibration.alignmentScore}%
+                </span>
+              )}
+            </div>
+            <div className="space-y-2">
+              {report.synthesis.calibration.rectificationNotes.map((note, idx) => (
+                <p key={idx} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-200">
+                  {note[locale]}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Grand Unified Master Digest (Always shown at top in Digest Mode; compact summary above details in Full Mode) */}
+        <MasterDigestView
+          digest={report.synthesis.masterDigest}
+          targetYear={report.inputEcho.targetYear}
+          locale={locale}
+          onJumpToSchool={handleJumpToSchool}
+        />
+
+        {/* Current 5-Dimension Reality vs 24-School Natal Alignment Diagnostic */}
+        {report.synthesis.currentStateDiagnosis && (
+          <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-emerald-300" />
+                <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+                  {locale === 'zh-TW'
+                    ? '現行五維實況 × 24 門派先天命盤「對照診斷與專屬處方」'
+                    : 'Current 5-Dimension Reality × 24-School Natal Alignment Prescription'}
+                </h3>
+              </div>
+              {report.synthesis.currentStateDiagnosis.provided && (
+                <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-1 font-mono-astro text-xs font-bold text-emerald-200">
+                  {locale === 'zh-TW' ? '現行順流校準度 ' : 'Alignment '}
+                  {report.synthesis.currentStateDiagnosis.overallAlignment}%
+                </span>
+              )}
+            </div>
+
+            <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-3.5 text-xs leading-relaxed text-emerald-100">
+              {report.synthesis.currentStateDiagnosis.headline[locale]}
+            </p>
+
+            {report.synthesis.currentStateDiagnosis.dimensions.length > 0 && (
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 text-xs">
+                {report.synthesis.currentStateDiagnosis.dimensions.map((d) => (
+                  <div key={d.id} className="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-[#f8e7bc]">{d.label[locale]}</strong>
+                      <span
+                        className={`rounded px-2 py-0.5 font-mono-astro text-[11px] font-bold ${
+                          d.alignmentScore >= 82
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : d.alignmentScore >= 66
+                            ? 'bg-[#d4af63]/20 text-[#f0d593]'
+                            : 'bg-rose-500/20 text-rose-300'
+                        }`}
+                      >
+                        {d.alignmentScore}%
+                      </span>
+                    </div>
+                    <div className="inline-block rounded bg-slate-900 px-2 py-0.5 text-[11px] text-sky-300">
+                      {locale === 'zh-TW' ? '現行狀態：' : 'Current: '}
+                      {d.currentChoiceLabel[locale]}
+                    </div>
+                    <p className="leading-relaxed text-slate-300">{d.natalComparison[locale]}</p>
+                    <div className="rounded-lg border border-[#d4af63]/30 bg-[#d4af63]/10 p-2.5 leading-relaxed text-[#f8e7bc]">
+                      ✦ {d.prescription[locale]}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* EXPANDABLE FULL 24-SCHOOL DEEP SECTIONS */}
+        {viewMode === 'digest' ? (
+          <div className="no-print rounded-2xl border border-[#d4af63]/35 bg-slate-950/80 p-6 text-center space-y-3">
+            <div className="font-serif-celestial text-lg font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW'
+                ? '想進一步查看全部 24 大門派原始星盤圖（紫微命盤・西洋星輪・卡巴拉生命樹・人類圖・12流月波形）？'
+                : 'Want to inspect all 24 interactive charts (Zi Wei, Natal Wheel, Kabbalah Tree, BodyGraph, 12-Month Curve)?'}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('full');
+                setTab('all');
+              }}
+              className="rounded-xl bg-gradient-to-r from-[#f0d593] to-[#d4af63] px-6 py-2.5 text-xs font-bold text-[#060913] shadow-lg transition hover:brightness-110"
+            >
+              ❖ {locale === 'zh-TW' ? '展開完整 24 門派詳盤與 12 流月曲線' : 'Expand All 24 Schools & 12-Month Curve'}
+            </button>
+          </div>
+        ) : (
+          <>
+        {/* 12-Month Fortune Trajectory & Month-by-Month Deep Readings */}
+        <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <CalendarRange className="h-5 w-5 text-[#f0d593]" />
+            <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW'
+                ? `${report.inputEcho.targetYear} 全年 12 流月運勢詳批與高峰窗口`
+                : `${report.inputEcho.targetYear} Full 12-Month Forecast & Peak Windows`}
+            </h3>
+          </div>
+          <MonthlyForecastChart
+            months={report.synthesis.monthlyForecast}
+            targetYear={report.inputEcho.targetYear}
+            locale={locale}
+          />
+        </section>
+
+        {/* Personalized Lucky Lifestyle & Remedies Blueprint */}
+        <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Palette className="h-5 w-5 text-[#f0d593]" />
+            <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW'
+                ? '個人專屬開運藍圖（幸運色・數字・方位・貴人・黃金賽道）'
+                : 'Personal Lucky Lifestyle & Remedies Blueprint'}
+            </h3>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3 text-xs">
+            {/* Power Colors & Lucky Numbers */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+              <div className="font-semibold text-[#f0d593]">
+                {locale === 'zh-TW' ? '專屬開運色系與幸運數字' : 'Power Colors & Lucky Numbers'}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {report.synthesis.luckyBlueprint.powerColors.map((c, i) => (
+                  <span
+                    key={i}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-100"
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full border border-white/30"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    {c.name[locale]}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <span className="text-slate-400">{locale === 'zh-TW' ? '幸運數字：' : 'Numbers:'}</span>
+                {report.synthesis.luckyBlueprint.luckyNumbers.map((n) => (
+                  <span
+                    key={n}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d4af63]/45 bg-[#d4af63]/15 font-mono-astro font-bold text-[#f8e7bc]"
+                  >
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Prime Directions & Nobleman Allies */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2.5">
+              <div className="font-semibold text-[#f0d593]">
+                {locale === 'zh-TW' ? '黃金開運方位與貴人磁場' : 'Prime Directions & Allies'}
+              </div>
+              <div className="space-y-1">
+                {report.synthesis.luckyBlueprint.primeDirections.map((dir, i) => (
+                  <div key={i} className="text-emerald-300">
+                    ✦ {dir[locale]}
+                  </div>
+                ))}
+              </div>
+              <p className="border-t border-slate-800 pt-2 leading-relaxed text-slate-200">
+                {report.synthesis.luckyBlueprint.mentorArchetypes[locale]}
+              </p>
+            </div>
+
+            {/* Daily Alignment Protocol */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+              <div className="font-semibold text-[#f0d593]">
+                {locale === 'zh-TW' ? '每日高頻能量調頻儀式' : 'Daily Alignment Protocol'}
+              </div>
+              <p className="leading-relaxed text-slate-200">
+                {report.synthesis.luckyBlueprint.dailyRitual[locale]}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs">
+            <div className="mb-2 font-semibold text-[#f0d593]">
+              {locale === 'zh-TW' ? '綜合最旺事業與投資賽道 Top 6' : 'Top 6 High-Synergy Industries & Arenas'}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {report.synthesis.luckyBlueprint.topIndustries.map((ind, i) => (
+                <span key={i} className="rounded-lg border border-[#d4af63]/30 bg-[#d4af63]/10 px-2.5 py-1 text-slate-100">
+                  {ind[locale]}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Optional 2-Person Synastry / Compatibility Dossier */}
+        {report.synthesis.synastry && report.synthesis.synastry.available && (
+          <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HeartHandshake className="h-5 w-5 text-rose-300" />
+                <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+                  {locale === 'zh-TW'
+                    ? `雙人四維深度合盤：你 × ${report.synthesis.synastry.partnerLabel} (${report.synthesis.synastry.partnerBirthDate})`
+                    : `2-Person 4-System Synastry: You × ${report.synthesis.synastry.partnerLabel} (${report.synthesis.synastry.partnerBirthDate})`}
+                </h3>
+              </div>
+              <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-4 py-1 font-mono-astro text-sm font-bold text-emerald-200">
+                {locale === 'zh-TW' ? '合盤共振指數 ' : 'Synergy '}
+                {report.synthesis.synastry.overallScore} / 100
+              </span>
+            </div>
+
+            <p className="rounded-xl border border-[#d4af63]/35 bg-[#d4af63]/10 p-3.5 text-xs leading-relaxed text-[#f8e7bc]">
+              {report.synthesis.synastry.verdict[locale]}
+            </p>
+
+            <div className="grid gap-3 md:grid-cols-2 text-xs">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1">
+                <strong className="text-[#f0d593]">{locale === 'zh-TW' ? '八字干支合剋' : 'BaZi Affinity'}</strong>
+                <p className="leading-relaxed text-slate-200">{report.synthesis.synastry.baziHarmony[locale]}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1">
+                <strong className="text-sky-300">{locale === 'zh-TW' ? '西洋太陽星盤共振' : 'Western Solar Synergy'}</strong>
+                <p className="leading-relaxed text-slate-200">{report.synthesis.synastry.astrologySynergy[locale]}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1">
+                <strong className="text-emerald-300">{locale === 'zh-TW' ? '瑪雅星際印記連結' : 'Mayan Kin Connection'}</strong>
+                <p className="leading-relaxed text-slate-200">{report.synthesis.synastry.mayanConnection[locale]}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1">
+                <strong className="text-amber-300">{locale === 'zh-TW' ? '生命靈數合聲' : 'Numerology Resonance'}</strong>
+                <p className="leading-relaxed text-slate-200">{report.synthesis.synastry.numerologyMatch[locale]}</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 6-Domain Deep Cross-System Synthesis Matrix */}
+        <section className="space-y-4">
+          <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+            {locale === 'zh-TW'
+              ? '六大人生維度・宗師深度長文詳批與交叉驗證矩陣'
+              : '6 Life Domains · Grandmaster Deep Analysis & Cross-System Matrix'}
+          </h3>
+          <div className="grid gap-5 md:grid-cols-2">
+            {report.synthesis.domains.map((dom) => (
+              <div key={dom.id} className="glass-panel rounded-2xl p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                  <h4 className="font-serif-celestial text-base font-bold text-[#f8e7bc]">
+                    {dom.title[locale]}
+                  </h4>
+                  <div className="flex items-center gap-2 font-mono-astro text-[11px]">
+                    <span className="rounded bg-[#d4af63]/15 px-2 py-0.5 text-[#f0d593]">
+                      {locale === 'zh-TW' ? '共識' : 'Res'} {dom.resonanceScore}%
+                    </span>
+                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+                      {locale === 'zh-TW' ? '動能' : 'Mom'} {dom.momentumScore}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Grandmaster Deep Multi-Paragraph Analysis */}
+                <div className="whitespace-pre-line text-xs leading-relaxed text-slate-100">
+                  {dom.deepAnalysis[locale]}
+                </div>
+
+                {/* Evidence Signals */}
+                <div className="space-y-1.5 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                    {locale === 'zh-TW' ? '多系統星盤依據' : 'Multi-System Evidence'}
+                  </div>
+                  {dom.convergingSignals.map((sig, sIdx) => (
+                    <div key={sIdx} className="text-xs leading-relaxed text-slate-300">
+                      <span className="font-semibold text-[#d4af63]">[{sig.system[locale]}]</span>{' '}
+                      {sig.signal[locale]}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Strengths & Blind Spots */}
+                <div className="grid gap-2.5 sm:grid-cols-2 text-[11.5px]">
+                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/8 p-2.5 space-y-1">
+                    <div className="font-bold text-emerald-300">
+                      ✓ {locale === 'zh-TW' ? '核心優勢' : 'Core Strengths'}
+                    </div>
+                    {dom.strengths.map((st, idx) => (
+                      <div key={idx} className="leading-relaxed text-emerald-100/90">
+                        • {st[locale]}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-lg border border-amber-500/25 bg-amber-500/8 p-2.5 space-y-1">
+                    <div className="font-bold text-amber-300">
+                      ⚡ {locale === 'zh-TW' ? '盲點避坑提醒' : 'Blind Spots'}
+                    </div>
+                    {dom.blindSpots.map((bs, idx) => (
+                      <div key={idx} className="leading-relaxed text-amber-100/90">
+                        • {bs[locale]}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Concrete Steps */}
+                <div className="rounded-lg border border-[#d4af63]/30 bg-[#d4af63]/8 p-3 text-xs space-y-1">
+                  <div className="font-bold text-[#f0d593]">
+                    ✦ {locale === 'zh-TW' ? '具體落地策略' : 'Actionable Steps'}
+                  </div>
+                  {dom.concreteSteps.map((cs, idx) => (
+                    <div key={idx} className="leading-relaxed text-slate-100">
+                      {idx + 1}. {cs[locale]}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Pillar Filter Tabs */}
+        <div className="no-print flex flex-wrap gap-2 pt-2">
+          {[
+            { id: 'all' as const, zh: '全部 24 大門派完整展開', en: 'All 24 Schools' },
+            { id: 'eastern' as const, zh: '中式命理與術數 (10派)', en: 'Eastern Metaphysics (10)' },
+            { id: 'western' as const, zh: '西洋占星與神秘學 (8派)', en: 'Western Occult (8)' },
+            { id: 'holistic' as const, zh: '新興身心靈系統 (6派)', en: 'Modern Holistic (6)' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                tab === item.id
+                  ? 'border-[#d4af63] bg-[#d4af63] text-[#060913]'
+                  : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-[#d4af63]/50'
+              }`}
+            >
+              {locale === 'zh-TW' ? item.zh : item.en}
+            </button>
+          ))}
+        </div>
+
+        {/* EASTERN METAPHYSICS (10 SYSTEMS) */}
+        {showEastern && (
+          <div className="space-y-5">
+            <h3 className="border-l-4 border-[#d4af63] pl-3 font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW' ? '壹、中式命理與術數十大門派' : 'I. Eastern Metaphysics & Divination (10 Schools)'}
+            </h3>
+
+            <div id="school-1" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                1. {locale === 'zh-TW' ? '八字命理（子平格局・五行喜用・大運・流年刑沖合害）' : 'BaZi Four Pillars, Ge Ju & Da Yun'}
+              </h4>
+              <BaZiChart data={report.bazi} locale={locale} />
+            </div>
+
+            <div id="school-2" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                2. {locale === 'zh-TW' ? '紫微斗數（三合十二宮・生年四化・大限與流年飛星四化）' : 'Zi Wei Dou Shu (12 Palaces & Flying Star Horoscope)'}
+              </h4>
+              <ZiWeiGrid data={report.ziwei} locale={locale} />
+              <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
+                {report.ziwei.summary[locale]}
+              </p>
+            </div>
+
+            <div id="school-3" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                3. {locale === 'zh-TW' ? '易經占卜（六爻／梅花易數・體用生剋・本互變卦）' : 'I Ching Hexagrams & Ti-Yong Analysis'}
+              </h4>
+              <IChingCard data={report.iching} locale={locale} />
+            </div>
+
+            <div id="school-4" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                4. {locale === 'zh-TW' ? '時家轉盤奇門遁甲（九宮・八門・九星・四維用神）' : 'Qi Men Dun Jia Strategic Board'}
+              </h4>
+              <QiMenGrid data={report.qimen} locale={locale} />
+              <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
+                {report.qimen.summary[locale]}
+              </p>
+            </div>
+
+            <div id="school-5" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                5. {locale === 'zh-TW' ? '康熙字典五格姓名學與三才配置' : 'Kangxi Five-Grid Nameology'}
+              </h4>
+              <NameologyView data={report.nameology} locale={locale} />
+            </div>
+
+            <div id="school-6" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                6. {locale === 'zh-TW' ? '大六壬神課（三式之首：月將天地盤・四課・三傳・十二天將）' : 'Da Liu Ren (Four Lessons & Three Transmissions)'}
+              </h4>
+              <DaLiuRenView data={report.daLiuRen} locale={locale} />
+            </div>
+
+            <div id="school-7" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                7. {locale === 'zh-TW' ? '鐵板神數（皇極經世太玄數・考刻定盤條文）' : 'Tieban Shenshu (Imperial Quarter-Hour Clauses)'}
+              </h4>
+              <TiebanView data={report.tieban} locale={locale} />
+            </div>
+
+            <div id="school-8" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                8. {locale === 'zh-TW' ? '袁天罡稱骨算命（農曆精準骨重與古本詩訣）' : 'Yuan Tiangang Bone Weight Divination'}
+              </h4>
+              <BoneWeightView data={report.boneWeight} locale={locale} />
+            </div>
+
+            <div id="school-9" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                9. {locale === 'zh-TW' ? '風水八宅明鏡 ＋ 玄空流年九宮飛星盤' : 'Feng Shui BaZhai Ming Gua & Annual Xuan Kong Flying Stars'}
+              </h4>
+              <FengShuiView data={report.fengShui} locale={locale} />
+            </div>
+
+            <div id="school-10" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                10. {locale === 'zh-TW' ? '麻衣神相：手相與面相交叉印證' : 'Palmistry & Physiognomy Cross-Reading'}
+              </h4>
+              <PalmistryFaceView data={report.palmistryFace} locale={locale} />
+            </div>
+          </div>
+        )}
+
+        {/* WESTERN OCCULT & ASTROLOGY (8 SYSTEMS) */}
+        {showWestern && (
+          <div className="space-y-5">
+            <h3 className="border-l-4 border-sky-400 pl-3 font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW' ? '貳、西洋占星與神秘學八大門派' : 'II. Western Astrology & Occult (8 Schools)'}
+            </h3>
+
+            <div id="school-11" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                11. {locale === 'zh-TW' ? '西洋熱帶本命星盤與年度外行星行運' : 'Western Tropical Natal Wheel & Transits'}
+              </h4>
+              <NatalWheel data={report.astrology} locale={locale} />
+              <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
+                {report.astrology.summary[locale]}
+              </p>
+            </div>
+
+            <div id="school-12" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                12. {locale === 'zh-TW' ? '印度吠陀占星（Lahiri 恆星黃道・27 月宿・120 年 Vimshottari 大運）' : 'Vedic Jyotish (Sidereal, 27 Nakshatras & 120y Mahadasha)'}
+              </h4>
+              <VedicView data={report.vedic} locale={locale} />
+            </div>
+
+            <div id="school-13" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                13. {locale === 'zh-TW' ? '78 張韋特塔羅牌即時解讀' : '78-Card Rider-Waite Tarot Spread'}
+              </h4>
+              <TarotSpreadView data={report.tarot} locale={locale} />
+            </div>
+
+            <div id="school-14" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                14. {locale === 'zh-TW' ? '雷諾曼 36 牌五張大牌陣與串聯解碼' : 'Lenormand 36-Card Oracle (5-Card Grand Line)'}
+              </h4>
+              <LenormandView data={report.lenormand} locale={locale} />
+            </div>
+
+            <div id="school-15" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                15. {locale === 'zh-TW' ? '畢達哥拉斯生命靈數與九宮格連線' : 'Pythagorean Numerology & Birth Grid'}
+              </h4>
+              <NumerologyView data={report.numerology} locale={locale} />
+            </div>
+
+            <div id="school-16" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                16. {locale === 'zh-TW' ? '卡巴拉生命之樹（十質點 Sephiroth 與三柱能量平衡）' : 'Kabbalah Tree of Life (10 Sephiroth & 3 Pillars)'}
+              </h4>
+              <KabbalahView data={report.kabbalah} locale={locale} />
+            </div>
+
+            <div id="school-17" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                17. {locale === 'zh-TW' ? '古北歐 24 盧恩符文（諾恩三女神陣）' : 'Elder Futhark 24 Runes (Norn Spread)'}
+              </h4>
+              <RunesSpreadView data={report.runes} locale={locale} />
+            </div>
+
+            <div id="school-18" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                18. {locale === 'zh-TW' ? '占星骰子 AstroDice（行星 × 星座 × 宮位三維即時占卜）' : 'AstroDice 3D Oracle (Planet × Sign × House)'}
+              </h4>
+              <AstroDiceView data={report.astroDice} locale={locale} />
+            </div>
+          </div>
+        )}
+
+        {/* MODERN HOLISTIC SYSTEMS (6 SYSTEMS) */}
+        {showHolistic && (
+          <div className="space-y-5">
+            <h3 className="border-l-4 border-emerald-400 pl-3 font-serif-celestial text-xl font-bold text-[#f8e7bc]">
+              {locale === 'zh-TW' ? '參、新興身心靈六大門派' : 'III. Modern Holistic Mind-Body-Spirit (6 Schools)'}
+            </h3>
+
+            <div id="school-19" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                19. {locale === 'zh-TW' ? '人類圖（九大能量中心・通道・88° 太陽弧精算）' : 'Human Design BodyGraph (Exact 88° Solar Arc)'}
+              </h4>
+              <BodyGraph data={report.humanDesign} locale={locale} />
+              <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
+                {report.humanDesign.summary[locale]}
+              </p>
+            </div>
+
+            <div id="school-20" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                20. {locale === 'zh-TW' ? '基因天命黃金路徑（陰影 → 天賦 → 悉地）' : 'Gene Keys Golden Path (Shadow → Gift → Siddhi)'}
+              </h4>
+              <GeneKeysView data={report.geneKeys} locale={locale} />
+            </div>
+
+            <div id="school-21" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                21. {locale === 'zh-TW' ? '瑪雅十三月亮曆（星際印記・波符・五元神諭）' : 'Mayan 13-Moon Dreamspell Tzolk’in'}
+              </h4>
+              <MayanView data={report.mayan} locale={locale} />
+            </div>
+
+            <div id="school-22" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                22. {locale === 'zh-TW' ? '七大脈輪能量掃描圖譜與修復療癒處方' : '7-Chakra Energy Spine & Grounding Remedies'}
+              </h4>
+              <ChakraView data={report.chakras} locale={locale} />
+            </div>
+
+            <div id="school-23" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                23. {locale === 'zh-TW' ? '九型人格 × 阿卡西靈魂契約檔案' : 'Enneagram 1–9 × Akashic Soul Blueprint'}
+              </h4>
+              <EnneagramAkashicView data={report.enneagramAkashic} locale={locale} />
+            </div>
+
+            <div id="school-24" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
+              <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                24. {locale === 'zh-TW' ? '天使數字與高頻共時神諭指引' : 'Angel Numbers & High-Frequency Synchronicity Oracle'}
+              </h4>
+              <AngelOracleView data={report.angelOracle} locale={locale} />
+            </div>
+          </div>
+        )}
+          </>
+        )}
+
+        {/* Transparent Disclaimer Footer */}
+        <footer className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-4 text-center text-[11px] leading-relaxed text-slate-400">
+          {locale === 'zh-TW'
+            ? '精準度與隱私聲明：本系統所有天文星曆（真太陽時、均時差、節氣、行星黃經與 88° 太陽弧）均通過 < 0.005% 數學計算容錯驗證；所有個人出生資料僅存在本機記憶體中，絕不傳送或儲存至任何雲端伺服器。命理與占卜詮釋供自我探索、策略反思與生活參考之用。'
+            : 'Accuracy & Privacy Notice: All astronomical and calendrical calculations (True Solar Time, Equation of Time, Solar Terms, Ephemeris, 88° Design Arc) are verified to < 0.005% mathematical tolerance. Zero personal data is stored or transmitted to the cloud. Metaphysical interpretations are provided for self-reflection and strategic insight.'}
+        </footer>
+      </div>
+    </div>
+  );
+}

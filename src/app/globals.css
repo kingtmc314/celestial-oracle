@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #060913;
+  --bg-panel: #0d1326;
+  --bg-card: #111830;
+  --gold: #d4af63;
+  --gold-bright: #f0d593;
+  --jade: #34d399;
+  --crimson: #f43f5e;
+  --ivory: #f4efe6;
+  --muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-obsidian);
+  color: var(--ivory);
+  font-family: "PingFang TC", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-celestial {
+  font-family: "Songti TC", "STSong", "Noto Serif TC", "Baskerville", "Palatino Linotype", Georgia, serif;
+}
+
+.font-mono-astro {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pure CSS celestial backdrop — zero external image or font network requests */
+.celestial-bg {
+  background-color: #060913;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(212, 175, 99, 0.14), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 85% 20%, rgba(56, 189, 248, 0.08), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 15% 80%, rgba(52, 211, 153, 0.06), transparent 65%),
+    radial-gradient(circle at 20% 25%, rgba(240, 213, 147, 0.22) 1px, transparent 1.5px),
+    radial-gradient(circle at 75% 18%, rgba(240, 213, 147, 0.18) 1px, transparent 1.5px),
+    radial-gradient(circle at 62% 68%, rgba(148, 163, 184, 0.15) 1px, transparent 1.5px),
+    radial-gradient(circle at 38% 82%, rgba(240, 213, 147, 0.16) 1px, transparent 1.5px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 220px 220px, 310px 310px, 260px 260px, 380px 380px;
+}
+
+.glass-panel {
+  background: linear-gradient(180deg, rgba(17, 24, 48, 0.88) 0%, rgba(10, 15, 32, 0.94) 100%);
+  border: 1px solid rgba(212, 175, 99, 0.22);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(240, 213, 147, 0.08);
+}
+
+.gold-border-subtle {
+  border: 1px solid rgba(212, 175, 99, 0.24);
+}
+
+.gold-text-gradient {
+  background: linear-gradient(135deg, #f8e7bc 0%, #d4af63 55%, #b88c3a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media print {
+  body {
+    background: #060913 !important;
+    color: #f4efe6 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

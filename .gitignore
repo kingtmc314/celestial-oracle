@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js build & static export outputs
+.next/
+out/
+build/
+
+# Environment & secrets (never commit local SMTP credentials!)
+.env
+.env.local
+.env.*.local
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,63 @@
+name: Deploy Celestial Oracle to GitHub Pages
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run 14 astronomical & 24-school precision tests (< 0.005% tolerance)
+        run: npm test
+
+      - name: Prepare pure static browser-only export (omit optional local-only SMTP route)
+        run: rm -rf src/app/api
+
+      - name: Build static Next.js site for GitHub Pages
+        env:
+          GITHUB_PAGES: 'true'
+          NEXT_PUBLIC_STATIC_EXPORT: 'true'
+          NEXT_PUBLIC_BASE_PATH: '/celestial-oracle'
+        run: npm run build
+
+      - name: Ensure .nojekyll exists for Next.js _next assets
+        run: touch out/.nojekyll
+
+      - name: Upload static artifact to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

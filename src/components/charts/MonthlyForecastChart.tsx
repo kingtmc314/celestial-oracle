@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { CalendarPlus } from 'lucide-react';
+import { buildIcs, downloadIcs } from '@/lib/export/ics';
 import { Locale, MonthlyForecastItem } from '@/lib/types';
 
 interface Props {
@@ -14,6 +16,7 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
     [...months].sort((a, b) => b.score - a.score)[0]?.monthIndex || 1
   );
 
+  const [hover, setHover] = useState<number | null>(null);
   const w = 720;
   const h = 210;
   const padX = 42;
@@ -79,8 +82,16 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
             );
           })}
 
-          <path d={areaPath} fill="url(#monthArea)" />
-          <path d={linePath} fill="none" stroke="#e8cc88" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d={areaPath} fill="url(#monthArea)" className="anim-pop" />
+          <path
+            d={linePath}
+            pathLength={1}
+            fill="none"
+            stroke="#e8cc88"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+            className="draw-line"
+          />
 
           {months.map((m, i) => {
             const cx = xAt(i);
@@ -92,6 +103,8 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
               <g
                 key={m.monthIndex}
                 onClick={() => setSelectedMonth(m.monthIndex)}
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
                 className="cursor-pointer"
               >
                 <circle
@@ -126,6 +139,21 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
               </g>
             );
           })}
+          {hover !== null && months[hover] && (() => {
+            const m = months[hover];
+            const label = `${m.monthLabel[locale]} · ${m.score} · ${m.focusDomain[locale]}`;
+            const bw = Math.min(260, label.length * (locale === 'zh-TW' ? 11 : 6.4) + 20);
+            const bx = Math.max(6, Math.min(w - bw - 6, xAt(hover) - bw / 2));
+            const by = Math.max(4, yAt(m.score) - 52);
+            return (
+              <g pointerEvents="none">
+                <rect x={bx} y={by} width={bw} height="24" rx="7" fill="#0b1022" stroke="#d4af63" strokeOpacity="0.7" />
+                <text x={bx + bw / 2} y={by + 16} textAnchor="middle" fill="#f8e7bc" fontSize="11" fontWeight="600">
+                  {label}
+                </text>
+              </g>
+            );
+          })()}
         </svg>
       </div>
 
@@ -156,6 +184,40 @@ export function MonthlyForecastChart({ months, targetYear, locale }: Props) {
           </div>
         </div>
       )}
+
+      <div className="no-print flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            const sorted = [...months].sort((a, b) => b.score - a.score);
+            const peaks = sorted.slice(0, 3);
+            const cautions = sorted.slice(-2);
+            const pad = (n: number) => String(n).padStart(2, '0');
+            const events = [
+              ...peaks.map((m) => ({
+                uid: `peak-${targetYear}-${m.monthIndex}`,
+                title: `\u{1F31F} ${locale === 'zh-TW' ? '高峰月' : 'Peak month'}\uff1a${m.monthLabel[locale]} (${m.score})`,
+                date: `${targetYear}-${pad(m.monthIndex)}-01`,
+                description: `${m.focusDomain[locale]}\n${m.actionTip[locale]}`,
+              })),
+              ...cautions.map((m) => ({
+                uid: `caution-${targetYear}-${m.monthIndex}`,
+                title: `\u{1F6E1}\uFE0F ${locale === 'zh-TW' ? '守成月' : 'Caution month'}\uff1a${m.monthLabel[locale]} (${m.score})`,
+                date: `${targetYear}-${pad(m.monthIndex)}-01`,
+                description: `${m.focusDomain[locale]}\n${m.actionTip[locale]}`,
+              })),
+            ];
+            downloadIcs(
+              `Celestial-Oracle-${targetYear}-Peak-Months.ics`,
+              buildIcs(events, `Celestial Oracle ${targetYear}`)
+            );
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#d4af63]/45 bg-[#d4af63]/10 px-3 py-1.5 text-[11px] font-semibold text-[#f0d593] transition hover:bg-[#d4af63]/20"
+        >
+          <CalendarPlus className="h-3.5 w-3.5" />
+          {locale === 'zh-TW' ? '高峰月／守成月加入行事曆 (.ics)' : 'Add peak & caution months to calendar (.ics)'}
+        </button>
+      </div>
 
       {/* Full 12-Month Printable Grid (ensures all 12 months appear cleanly in exported PDF!) */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

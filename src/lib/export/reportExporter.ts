@@ -76,7 +76,22 @@ export function buildPlainTextSummary(report: FullPredictionReport, locale: Loca
   ].join('\n');
 }
 
+async function withExportMode<T>(fn: () => Promise<T>): Promise<T> {
+  const root = document.documentElement;
+  root.classList.add('exporting');
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  try {
+    return await fn();
+  } finally {
+    root.classList.remove('exporting');
+  }
+}
+
 export async function generateJpgDataUrl(element: HTMLElement): Promise<string> {
+  return withExportMode(() => generateJpgDataUrlRaw(element));
+}
+
+async function generateJpgDataUrlRaw(element: HTMLElement): Promise<string> {
   const isCompactDevice = typeof window !== 'undefined' && window.innerWidth < 768;
   return toJpeg(element, {
     quality: 0.93,
@@ -93,6 +108,12 @@ export async function generateJpgDataUrl(element: HTMLElement): Promise<string> 
 }
 
 export async function generateMultiPagePdfDataUrl(
+  element: HTMLElement
+): Promise<{ dataUrl: string; blob: Blob; base64: string }> {
+  return withExportMode(() => generateMultiPagePdfDataUrlRaw(element));
+}
+
+async function generateMultiPagePdfDataUrlRaw(
   element: HTMLElement
 ): Promise<{ dataUrl: string; blob: Blob; base64: string }> {
   const isCompactDevice = typeof window !== 'undefined' && window.innerWidth < 768;

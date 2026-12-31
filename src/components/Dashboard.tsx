@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -13,7 +13,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { FullPredictionReport, Locale, PredictionInput } from '@/lib/types';
+import { FocusArea, FullPredictionReport, Locale, PredictionInput } from '@/lib/types';
+import { useCountUp, useScrollReveal } from '@/lib/hooks';
+import { ELEMENT_AURA } from '@/lib/aura';
+import { CommandPalette, PaletteItem } from './CommandPalette';
+import { AskOraclePanel } from './AskOraclePanel';
 import { ResonanceRadar } from './charts/ResonanceRadar';
 import { MonthlyForecastChart } from './charts/MonthlyForecastChart';
 import { MasterDigestView } from './MasterDigestView';
@@ -60,16 +64,66 @@ interface Props {
   input: PredictionInput;
   locale: Locale;
   onEditInputs: () => void;
+  onRequery: (question: string, focus: FocusArea) => void;
+}
+
+function ResonanceRing({ score, color }: { score: number; color: string }) {
+  const v = useCountUp(score, 1500);
+  const R = 34;
+  const C = 2 * Math.PI * R;
+  return (
+    <div className="relative h-20 w-20 shrink-0">
+      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
+        <circle cx="40" cy="40" r={R} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="6" />
+        <circle
+          cx="40"
+          cy="40"
+          r={R}
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={C}
+          strokeDashoffset={C * (1 - v / 100)}
+          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center font-mono-astro text-xl font-bold text-[#f8e7bc]">
+        {v}%
+      </div>
+    </div>
+  );
 }
 
 type PillarTab = 'all' | 'eastern' | 'western' | 'holistic';
 type ViewMode = 'digest' | 'dates' | 'full' | 'audit';
 
-export function Dashboard({ report, input, locale, onEditInputs }: Props) {
+export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('digest');
   const [tab, setTab] = useState<PillarTab>('all');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const fullReportRef = useRef<HTMLDivElement>(null);
+  const aura = ELEMENT_AURA[report.bazi.dayMaster.element];
+
+  useScrollReveal(rootRef, [viewMode, tab, locale, report.audit.runFingerprint]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    const onOpen = () => setPaletteOpen(true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('co:palette', onOpen);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('co:palette', onOpen);
+    };
+  }, []);
 
   const cardById = (citeId: string) =>
     report.audit.techniqueCards.find((c) => c.citeId === citeId);
@@ -94,12 +148,49 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
     handleJumpToSchool(found.schoolId, found.pillar);
   };
 
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    const zh = locale === 'zh-TW';
+    const pillarLabel = {
+      eastern: zh ? '中式術數' : 'Eastern',
+      western: zh ? '西洋占星' : 'Western',
+      holistic: zh ? '身心靈' : 'Holistic',
+    } as const;
+    const modes: PaletteItem[] = [
+      { id: 'm-digest', group: zh ? '分頁' : 'Views', label: zh ? '★ 終極歸納合參' : '★ Master Digest', run: () => setViewMode('digest') },
+      { id: 'm-dates', group: zh ? '分頁' : 'Views', label: zh ? '📅 黃金擇日（挑日子）' : '📅 Golden Dates', run: () => setViewMode('dates') },
+      { id: 'm-full', group: zh ? '分頁' : 'Views', label: zh ? '❖ 完整 28 門派詳盤' : '❖ Full 28-School Charts', run: () => setViewMode('full') },
+      { id: 'm-audit', group: zh ? '分頁' : 'Views', label: zh ? '🛡️ 口徑與依據卡' : '🛡️ Provenance Audit', run: () => setViewMode('audit') },
+    ];
+    const actions: PaletteItem[] = [
+      { id: 'a-top', group: zh ? '動作' : 'Actions', label: zh ? '回到頁面頂端' : 'Scroll to top', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+      { id: 'a-edit', group: zh ? '動作' : 'Actions', label: zh ? '修改出生資訊／重新抽牌' : 'Edit inputs / recast', run: onEditInputs },
+    ];
+    const schools: PaletteItem[] = report.synthesis.masterDigest.schoolIndex.map((s) => ({
+      id: `s-${s.id}`,
+      group: pillarLabel[s.pillar],
+      label: `${String(s.number).padStart(2, '0')}. ${s.name[locale]}`,
+      hint: s.keyTag[locale],
+      run: () => handleJumpToSchool(s.id, s.pillar),
+    }));
+    return [...modes, ...schools, ...actions];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, locale]);
+
   const showEastern = tab === 'all' || tab === 'eastern';
   const showWestern = tab === 'all' || tab === 'western';
   const showHolistic = tab === 'all' || tab === 'holistic';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <div ref={rootRef} className="relative z-10 mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      {/* Personal element aura glow */}
+      <div
+        aria-hidden
+        className="no-print pointer-events-none absolute inset-x-0 -top-6 -z-10 h-[480px]"
+        style={{
+          background: `radial-gradient(ellipse 70% 100% at 50% 0%, rgba(${aura.rgb},0.2), transparent 72%)`,
+        }}
+      />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} locale={locale} items={paletteItems} />
       {/* Top Action Bar */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <button
@@ -199,12 +290,13 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
 
             {/* Resonance Score Ring */}
             <div className="flex items-center gap-3 rounded-2xl border border-[#d4af63]/45 bg-slate-950/80 px-5 py-3">
+              <ResonanceRing score={report.synthesis.overallResonanceScore} color={aura.hex} />
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-slate-400">
                   {locale === 'zh-TW' ? '跨系統共識度' : 'Resonance'}
                 </div>
-                <div className="font-mono-astro text-3xl font-bold text-[#f8e7bc]">
-                  {report.synthesis.overallResonanceScore}%
+                <div className="mt-0.5 text-[11px] font-semibold" style={{ color: aura.hex }}>
+                  {locale === 'zh-TW' ? aura.zh : aura.en}
                 </div>
               </div>
               <div className="h-10 w-px bg-slate-800" />
@@ -394,6 +486,13 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
             </div>
           </div>
         </div>
+
+        {/* One question, one verdict */}
+        <AskOraclePanel
+          locale={locale}
+          currentQuestion={report.inputEcho.userQuestion}
+          onAsk={onRequery}
+        />
 
         {/* Grand Unified Master Digest (Always shown at top in Digest Mode; compact summary above details in Full Mode) */}
         <MasterDigestView

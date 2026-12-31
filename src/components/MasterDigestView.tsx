@@ -14,6 +14,8 @@ import {
   Target,
 } from 'lucide-react';
 import { Locale, MasterDigest } from '@/lib/types';
+import { Volume2, VolumeX } from 'lucide-react';
+import { useLocalSpeech } from '@/lib/hooks';
 
 interface Props {
   digest: MasterDigest;
@@ -39,6 +41,7 @@ export function MasterDigestView({
   const holistic = digest.schoolIndex.filter((s) => s.pillar === 'holistic');
 
   const da = digest.directAnswer;
+  const speech = useLocalSpeech(locale);
   const stanceBadgeCls =
     da.stance === 'strong_go'
       ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
@@ -80,6 +83,28 @@ export function MasterDigestView({
             <span className="rounded-full border border-slate-700 bg-slate-900/90 px-2.5 py-0.5 font-mono-astro text-[11px] text-emerald-300">
               {locale === 'zh-TW' ? `28派共識 ${da.confidencePct}%` : `${da.confidencePct}% Consensus`}
             </span>
+            <button
+              type="button"
+              disabled={!speech.supported}
+              onClick={() =>
+                speech.speaking
+                  ? speech.stop()
+                  : speech.speak(`${da.directAnswer[locale]} ${digest.oneSentenceVerdict[locale]}`)
+              }
+              title={
+                speech.supported
+                  ? locale === 'zh-TW'
+                    ? '使用本機語音朗讀（不連網）'
+                    : 'Read aloud with an on-device voice'
+                  : locale === 'zh-TW'
+                  ? '此裝置沒有可離線使用的語音，已停用以保護隱私'
+                  : 'No offline voice on this device (disabled to protect privacy)'
+              }
+              className="no-print inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#f0d593] transition hover:border-[#d4af63] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {speech.speaking ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+              {speech.speaking ? (locale === 'zh-TW' ? '停止' : 'Stop') : locale === 'zh-TW' ? '朗讀' : 'Listen'}
+            </button>
           </div>
         </div>
 

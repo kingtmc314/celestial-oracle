@@ -1211,7 +1211,7 @@ export function buildMasterDigest(params: {
 
   // 1. One-Sentence Master Verdict
   const oneSentenceVerdict: BilingualText = {
-    'zh-TW': `一句話定乾坤：你是天生自帶「${bazi.geJu.name['zh-TW'].split('（')[0]} × ${sun.sign['zh-TW']} × ${humanDesign.type['zh-TW'].split(' ')[0]}」格局的「${enneagramAkashic.akashicArchetype['zh-TW'].replace('阿卡西', '')}」；${targetYear} 年在西洋小限第 ${westernPredictive.profection.profectedHouse} 宮（${westernPredictive.profection.timeLord['zh-TW']}領銜）與三式合一加持下，贏面最大的打法是聚焦「${favZh}」賽道並在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 重手發力。`,
+    'zh-TW': `一句話定乾坤：你是天生自帶「${bazi.geJu.name['zh-TW'].split('（')[0]} × ${sun.sign['zh-TW']} × ${humanDesign.type['zh-TW'].split(' ')[0]}」格局的「${enneagramAkashic.akashicArchetype['zh-TW'].match(/「(.+?)」/)?.[1] ?? '靈魂原型'}」；${targetYear} 年在西洋小限第 ${westernPredictive.profection.profectedHouse} 宮（${westernPredictive.profection.timeLord['zh-TW']}領銜）與三式合一加持下，贏面最大的打法是聚焦「${favZh}」賽道並在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 重手發力。`,
     en: `One-Line Verdict: You carry the ${bazi.geJu.name.en} × ${sun.sign.en} Sun × ${humanDesign.typeCode} blueprint; with House ${westernPredictive.profection.profectedHouse} Profection (${westernPredictive.profection.timeLord.en}) and San Shi alignment, focus on ${bazi.favorableElements.join('/')} arenas during ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
   };
 
@@ -1489,7 +1489,7 @@ export function buildMasterDigest(params: {
         en: `${astrology.midheaven.sign.en} MC, H${westernPredictive.profection.profectedHouse} Profection, ${westernPredictive.firdaria.majorLord.en} Firdaria.`,
       },
       holisticSummary: {
-        'zh-TW': `基因志業天賦「${geneKeys.spheres[0].gift['zh-TW']}」、阿卡西「${enneagramAkashic.akashicArchetype['zh-TW'].replace('阿卡西', '')}」。`,
+        'zh-TW': `基因志業天賦「${geneKeys.spheres[0].gift['zh-TW']}」、阿卡西「${enneagramAkashic.akashicArchetype['zh-TW'].match(/「(.+?)」/)?.[1] ?? '靈魂原型'}」。`,
         en: `Life’s Work Gift (${geneKeys.spheres[0].gift.en}), ${enneagramAkashic.akashicArchetype.en}.`,
       },
       unifiedVerdict: {

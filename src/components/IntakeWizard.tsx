@@ -40,6 +40,7 @@ interface Props {
   onChange: (next: PredictionInput) => void;
   onSubmit: () => void;
   isCalculating: boolean;
+  compact?: boolean;
 }
 
 export function IntakeWizard({
@@ -48,6 +49,7 @@ export function IntakeWizard({
   onChange,
   onSubmit,
   isCalculating,
+  compact = false,
 }: Props) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [cityQuery, setCityQuery] = useState('');
@@ -132,9 +134,9 @@ export function IntakeWizard({
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <div id="intake-wizard" className="mx-auto max-w-4xl scroll-mt-20 px-4 py-8 sm:px-6">
       {/* Hero Intro */}
-      <div className="mb-8 text-center">
+      <div className={`mb-8 text-center ${compact ? 'hidden' : ''}`}>
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#d4af63]/35 bg-[#d4af63]/10 px-4 py-1 text-xs font-medium text-[#f0d593]">
           <Sparkles className="h-3.5 w-3.5" />
           <span>{UI_STRINGS.precisionGuarantee[locale]}</span>
@@ -151,6 +153,14 @@ export function IntakeWizard({
             ? '全面整合中式 13 大派（八字、紫微三合飛星、易經、奇門、姓名、大六壬、鐵板、稱骨、八宅玄空、手面相、三式合一太乙金口、河洛梅花、老黃曆黃金擇日）＋ 西洋 9 大派（熱帶本命、太陽返照／小限／法達深度推運、印度吠陀、塔羅、雷諾曼、靈數、卡巴拉、盧恩、占星骰）＋ 身心靈 6 大派。缺項先追問、每盤附技法依據卡，100% 本機零雲端。'
             : 'All 28 lineages unified locally with Pre-Chart Clarification Gate & Verifiable Provenance Cards: 13 Eastern (incl. San Shi United, Heluo/Meihua, Auspicious Date Selector), 9 Western (incl. Solar Return, Annual Profections & Firdaria), and 6 Holistic systems.'}
         </p>
+      </div>
+
+      {/* Animated progress rail */}
+      <div className="mb-3 h-1 overflow-hidden rounded-full bg-slate-800/80">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#b88c3a] via-[#f0d593] to-emerald-300 transition-all duration-500"
+          style={{ width: `${step * 25}%` }}
+        />
       </div>
 
       {/* Stepper */}
@@ -226,7 +236,7 @@ export function IntakeWizard({
         )}
         {/* STEP 1: CORE BIRTH COORDINATES */}
         {step === 1 && (
-          <div className="space-y-6">
+          <div key="s1" className="step-enter space-y-6">
             <div className="grid gap-5 sm:grid-cols-2">
               {/* Birth Date (Gregorian / Lunar Toggle) */}
               <div>
@@ -494,7 +504,7 @@ export function IntakeWizard({
 
         {/* STEP 2: IDENTITY, LIFE CONTEXT, SYNASTRY & CALCULATION RULES */}
         {step === 2 && (
-          <div className="space-y-6">
+          <div key="s2" className="step-enter space-y-6">
             <p className="text-xs text-slate-400">
               {locale === 'zh-TW'
                 ? '以下皆為選填欄位，填寫愈細緻，系統生成的宗師剖析、行業建議與感情策略將愈貼合您的真實狀態（100% 僅留存於本機記憶體）。'
@@ -887,7 +897,7 @@ export function IntakeWizard({
 
         {/* STEP 3: LIVE DIVINATION & FOCUS */}
         {step === 3 && (
-          <div className="space-y-6">
+          <div key="s3" className="step-enter space-y-6">
             <div>
               <label className="mb-2 block text-xs font-semibold text-[#f0d593]">
                 {locale === 'zh-TW' ? '本次最想深度聚焦的領域' : 'Primary Focus Area'}
@@ -1106,7 +1116,7 @@ export function IntakeWizard({
 
         {/* STEP 4: CURRENT 5-DIMENSION REALITY + CALIBRATION / RECTIFICATION */}
         {step === 4 && (
-          <div className="space-y-6">
+          <div key="s4" className="step-enter space-y-6">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-3.5 text-xs text-emerald-200">
               <ShieldCheck className="mr-1.5 inline h-4 w-4" />
               {locale === 'zh-TW'

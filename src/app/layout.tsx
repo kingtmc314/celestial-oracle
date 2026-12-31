@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { RegisterServiceWorker } from '@/components/RegisterServiceWorker';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-Hant" className="dark">
       <body className="celestial-bg min-h-screen overflow-x-hidden text-[#f4efe6] antialiased selection:bg-[#d4af63]/30 selection:text-[#f8e7bc]">
         {children}
+        <RegisterServiceWorker />
       </body>
     </html>
   );

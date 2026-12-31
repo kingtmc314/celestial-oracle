@@ -65,6 +65,147 @@ body {
   -webkit-text-fill-color: transparent;
 }
 
+/* ===== Interactive & Motion System (pure CSS, zero network) ===== */
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: rgba(212, 175, 99, 0.32);
+  color: #f8e7bc;
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes spin-rev {
+  to { transform: rotate(-360deg); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.9); }
+}
+@keyframes flip-in {
+  from { opacity: 0; transform: perspective(700px) rotateY(88deg) scale(0.92); }
+}
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes orbit-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.spin-slow { animation: spin-slow 120s linear infinite; }
+.spin-mid { animation: spin-slow 70s linear infinite; }
+.spin-rev { animation: spin-rev 160s linear infinite; }
+.spin-fast { animation: spin-slow 9s linear infinite; }
+.float-y { animation: float-y 7s ease-in-out infinite; }
+.pulse-glow { animation: pulse-glow 3.4s ease-in-out infinite; }
+.orbit-pulse { animation: orbit-pulse 3.2s ease-in-out infinite; }
+.anim-fade-up { animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.anim-pop { animation: pop-in 0.5s ease both; }
+.anim-flip { animation: flip-in 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.step-enter { animation: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw-line 1.8s ease-out both;
+}
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 3.4s linear infinite;
+  pointer-events: none;
+}
+
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(26px);
+}
+.reveal-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-panel {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.glass-panel:hover {
+  border-color: rgba(240, 213, 147, 0.38);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.5), 0 0 24px rgba(212, 175, 99, 0.08),
+    inset 0 1px 0 rgba(240, 213, 147, 0.12);
+}
+
+.card-lift {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 18px rgba(212, 175, 99, 0.12);
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Export / print safety: freeze all motion & reveal states so PDF/JPG capture final frames */
+.exporting .reveal-pending {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.exporting *,
+.exporting *::before,
+.exporting *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* User motion toggle */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+[data-motion='off'] .reveal-pending {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal-pending { opacity: 1; transform: none; }
+}
+
 @media print {
   body {
     background: #060913 !important;

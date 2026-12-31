@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   GeneKeysResult,
   HexagramInfo,
@@ -96,13 +96,23 @@ export function IChingCard({ data, locale }: { data: IChingResult; locale: Local
 }
 
 export function TarotSpreadView({ data, locale }: { data: TarotResult; locale: Locale }) {
+  const [flips, setFlips] = useState<number[]>([]);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         {data.cards.map((card, idx) => (
           <div
-            key={idx}
-            className={`relative overflow-hidden rounded-xl border p-4 ${
+            key={`${idx}-${flips[idx] || 0}`}
+            title={locale === 'zh-TW' ? '點擊重新翻牌' : 'Click to flip again'}
+            onClick={() =>
+              setFlips((f) => {
+                const next = [...f];
+                next[idx] = (next[idx] || 0) + 1;
+                return next;
+              })
+            }
+            style={{ animationDelay: `${idx * 160}ms` }}
+            className={`anim-flip card-lift relative cursor-pointer overflow-hidden rounded-xl border p-4 ${
               card.reversed
                 ? 'border-rose-500/40 bg-gradient-to-b from-rose-950/30 to-slate-950'
                 : 'border-[#d4af63]/45 bg-gradient-to-b from-[#1a2244] to-slate-950'
@@ -125,7 +135,7 @@ export function TarotSpreadView({ data, locale }: { data: TarotResult; locale: L
               </span>
             </div>
             <div className="my-3 flex items-center justify-center rounded-lg border border-[#d4af63]/25 bg-slate-900/80 py-5">
-              <div className={`text-center ${card.reversed ? 'rotate-180 opacity-85' : ''}`}>
+              <div className={`text-center ${card.reversed ? 'opacity-85' : ''}`}>
                 <div className="font-serif-celestial text-lg font-bold text-[#f8e7bc]">
                   {card.name[locale]}
                 </div>

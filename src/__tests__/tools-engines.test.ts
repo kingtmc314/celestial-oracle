@@ -6,6 +6,8 @@ import { buildFortuneRange, calculateDailyFortune } from '../lib/engines/dailyFo
 import { buildBioSeries, summarizeBio } from '../lib/engines/bioCycles';
 import { buildPartnerReport, calculateCoupleDates, computeSynastryVisual } from '../lib/engines/synastryVisual';
 import { simulateDecision } from '../lib/engines/decisionSim';
+import { buildFamilyGraph, FamilyMemberInput, SAMPLE_FAMILY_MEMBERS } from '../lib/engines/familyGraph';
+import { selectTimelinePosterHighlights } from '../lib/poster';
 import { decryptVault, encryptVault, VaultProfile } from '../lib/vault';
 import { PredictionInput } from '../lib/types';
 
@@ -120,5 +122,50 @@ describe('Advanced tools engines (local, zero-cloud)', () => {
     expect(back[0].input.birthDate).toBe('1990-05-03');
     await expect(decryptVault(file, 'wrong pass')).rejects.toThrow('WRONG_PASSPHRASE');
     await expect(decryptVault('{"hello":1}', 'x')).rejects.toThrow('NOT_A_VAULT');
+  });
+
+  it('builds a multi-person family relationship graph with pairwise synergy and element balance', () => {
+    const members: FamilyMemberInput[] = SAMPLE_FAMILY_MEMBERS.map((m, i) => ({ ...m, id: `m-${i}` }));
+    const graph = buildFamilyGraph(report, '雅婷', members, input);
+    expect(graph.nodes.length).toBe(4);
+    expect(graph.edges.length).toBe(6); // C(4, 2) = 6 pairwise bonds
+    expect(graph.edges.every((e) => e.score >= 28 && e.score <= 96)).toBe(true);
+    // Edges sorted descending by compatibility score
+    for (let i = 1; i < graph.edges.length; i++) {
+      expect(graph.edges[i - 1].score).toBeGreaterThanOrEqual(graph.edges[i].score);
+    }
+    expect(graph.bestPair?.id).toBe(graph.edges[0].id);
+    expect(graph.growthPair?.id).toBe(graph.edges[graph.edges.length - 1].id);
+    const shareSum = Object.values(graph.elementShare).reduce((s, v) => s + v, 0);
+    expect(shareSum).toBeGreaterThanOrEqual(98);
+    expect(shareSum).toBeLessThanOrEqual(102);
+
+    // Single-member edge case (just self)
+    const solo = buildFamilyGraph(report, '雅婷', [], input);
+    expect(solo.nodes.length).toBe(1);
+    expect(solo.edges.length).toBe(0);
+    expect(solo.bestPair).toBeNull();
+  });
+
+  it('curates timeline poster highlights cleanly for both full-life and 30-year windows', () => {
+    const tl = buildLifeTimeline(report);
+    const userEvents: UserLifeEvent[] = [
+      { id: 'e1', year: 2018, label: '轉職升主管', category: 'career', tone: 'up' },
+      { id: 'e2', year: 2022, label: '搬到新城市', category: 'move', tone: 'up' },
+    ];
+    const full = selectTimelinePosterHighlights(tl, 2026, 'full', userEvents);
+    expect(full.windowSlice.length).toBe(91);
+    expect(full.focusEntry.year).toBe(2026);
+    expect(full.turningHighlights.length).toBe(4);
+    expect(full.upcomingWindows.length).toBe(4);
+    expect(full.upcomingWindows.every((u) => u.year >= 2026)).toBe(true);
+    expect(full.displayedUserEvents.map((e) => e.year)).toEqual([2018, 2022]);
+    expect(full.calibration.total).toBe(2);
+
+    const win30 = selectTimelinePosterHighlights(tl, 2026, 'window30', []);
+    expect(win30.windowSlice.length).toBe(31);
+    expect(win30.windowSlice[0].year).toBe(2016);
+    expect(win30.windowSlice[30].year).toBe(2046);
+    expect(win30.displayedUserEvents.length).toBe(0);
   });
 });

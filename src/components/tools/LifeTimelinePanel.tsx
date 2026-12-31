@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Plus, Trash2 } from 'lucide-react';
+import { Image as ImageIcon, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { FullPredictionReport, Locale } from '@/lib/types';
 import {
   buildLifeTimeline,
@@ -40,17 +40,28 @@ const CAT: Record<UserEventCategory, { emoji: string; zh: string; en: string }> 
 interface Props {
   report: FullPredictionReport;
   locale: Locale;
+  events: UserLifeEvent[];
+  onEventsChange: React.Dispatch<React.SetStateAction<UserLifeEvent[]>>;
+  selYear: number;
+  onSelYearChange: React.Dispatch<React.SetStateAction<number>>;
+  onExportTimelinePoster: () => void;
 }
 
-export function LifeTimelinePanel({ report, locale }: Props) {
+export function LifeTimelinePanel({
+  report,
+  locale,
+  events,
+  onEventsChange,
+  selYear,
+  onSelYearChange,
+  onExportTimelinePoster,
+}: Props) {
   const zh = locale === 'zh-TW';
   const timeline = useMemo(() => buildLifeTimeline(report), [report]);
   const nowYear = new Date().getFullYear();
   const startYear = timeline[0].year;
   const endYear = timeline[timeline.length - 1].year;
-  const [selYear, setSelYear] = useState(Math.min(endYear, Math.max(startYear, nowYear)));
   const [playing, setPlaying] = useState(false);
-  const [events, setEvents] = useState<UserLifeEvent[]>([]);
   const [fYear, setFYear] = useState(String(Math.max(startYear, nowYear - 5)));
   const [fLabel, setFLabel] = useState('');
   const [fCat, setFCat] = useState<UserEventCategory>('career');
@@ -60,12 +71,13 @@ export function LifeTimelinePanel({ report, locale }: Props) {
 
   const xAt = (age: number) => PAD_L + (age / 90) * PLOT_W;
   const yAt = (score: number) => PAD_T + PLOT_H * (1 - (Math.max(35, Math.min(100, score)) - 35) / 65);
-  const sel: TimelineYear = timeline.find((t) => t.year === selYear) ?? timeline[0];
+  const clampedSelYear = Math.min(endYear, Math.max(startYear, selYear));
+  const sel: TimelineYear = timeline.find((t) => t.year === clampedSelYear) ?? timeline[0];
 
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
-      setSelYear((y) => {
+      onSelYearChange((y) => {
         if (y >= endYear) {
           setPlaying(false);
           return y;
@@ -74,7 +86,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
       });
     }, 320);
     return () => window.clearInterval(id);
-  }, [playing, endYear]);
+  }, [playing, endYear, onSelYearChange]);
 
   const yearFromPointer = (clientX: number) => {
     const svg = svgRef.current;
@@ -82,7 +94,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
     const rect = svg.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * W;
     const age = Math.round(((x - PAD_L) / PLOT_W) * 90);
-    setSelYear(startYear + Math.max(0, Math.min(90, age)));
+    onSelYearChange(startYear + Math.max(0, Math.min(90, age)));
   };
 
   const linePath = timeline.map((t, i) => `${i === 0 ? 'M' : 'L'} ${xAt(t.age).toFixed(1)} ${yAt(t.score).toFixed(1)}`).join(' ');
@@ -105,7 +117,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
   const addEvent = () => {
     const y = parseInt(fYear, 10);
     if (!y || y < startYear || y > endYear || !fLabel.trim()) return;
-    setEvents((list) => [...list, { id: `${Date.now()}-${list.length}`, year: y, label: fLabel.trim(), category: fCat, tone: fTone }]);
+    onEventsChange((list) => [...list, { id: `${Date.now()}-${list.length}`, year: y, label: fLabel.trim(), category: fCat, tone: fTone }]);
     setFLabel('');
   };
 
@@ -123,17 +135,27 @@ export function LifeTimelinePanel({ report, locale }: Props) {
                 : 'Fuses BaZi Da Yun & annual pillars, Zi Wei decades, Profections, Firdaria, personal years and slow-planet transits. Drag the curve to scrub.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (!playing && sel.year >= endYear) setSelYear(startYear);
-              setPlaying((p) => !p);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af63]/50 bg-[#d4af63]/12 px-3.5 py-2 text-xs font-bold text-[#f8e7bc] transition hover:bg-[#d4af63]/25"
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {playing ? (zh ? '暫停' : 'Pause') : zh ? '播放人生' : 'Play my life'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!playing && sel.year >= endYear) onSelYearChange(startYear);
+                setPlaying((p) => !p);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af63]/50 bg-[#d4af63]/12 px-3.5 py-2 text-xs font-bold text-[#f8e7bc] transition hover:bg-[#d4af63]/25"
+            >
+              {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {playing ? (zh ? '暫停' : 'Pause') : zh ? '播放人生' : 'Play my life'}
+            </button>
+            <button
+              type="button"
+              onClick={onExportTimelinePoster}
+              className="btn-shine inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#f0d593] to-[#b88c3a] px-3.5 py-2 text-xs font-bold text-[#060913]"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              {zh ? '生成流年大事海報' : 'Share Timeline Poster'}
+            </button>
+          </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-2 sm:p-3">
@@ -209,7 +231,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
             value={sel.year}
             onChange={(e) => {
               setPlaying(false);
-              setSelYear(parseInt(e.target.value, 10));
+              onSelYearChange(parseInt(e.target.value, 10));
             }}
             aria-label="year"
             className="mt-1 w-full accent-[#d4af63]"
@@ -290,7 +312,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
             <button
               key={t.year}
               type="button"
-              onClick={() => { setPlaying(false); setSelYear(t.year); }}
+              onClick={() => { setPlaying(false); onSelYearChange(t.year); }}
               className={`rounded-full border px-2.5 py-1 font-mono-astro text-[11px] transition ${sel.year === t.year ? 'border-[#d4af63] bg-[#d4af63]/25 text-[#f8e7bc]' : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-[#d4af63]/60'}`}
             >
               {t.year}
@@ -335,7 +357,7 @@ export function LifeTimelinePanel({ report, locale }: Props) {
               <span key={d.event.id} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${d.timingMatch ? 'border-emerald-500/40 bg-emerald-950/25 text-emerald-100' : 'border-slate-700 bg-slate-900 text-slate-300'}`}>
                 {CAT[d.event.category].emoji} {d.event.year} {d.event.label}
                 <span className="text-[10px] opacity-80">{d.timingMatch ? `✓ ${zh ? '吻合' : 'match'}${d.nearestTurningYear ? ` (${d.nearestTurningYear})` : ''}` : zh ? '未吻合' : 'no match'}</span>
-                <button type="button" onClick={() => setEvents((l) => l.filter((x) => x.id !== d.event.id))} aria-label="remove" className="text-slate-500 hover:text-rose-300"><Trash2 className="h-3 w-3" /></button>
+                <button type="button" onClick={() => onEventsChange((l) => l.filter((x) => x.id !== d.event.id))} aria-label="remove" className="text-slate-500 hover:text-rose-300"><Trash2 className="h-3 w-3" /></button>
               </span>
             ))}
           </div>

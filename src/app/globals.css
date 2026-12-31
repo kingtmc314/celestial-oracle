@@ -110,6 +110,19 @@ html {
   0%, 100% { transform: scale(1); opacity: 0.9; }
   50% { transform: scale(1.08); opacity: 1; }
 }
+@keyframes syn-dash-flow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes syn-halo-ring {
+  0% { transform: scale(0.85); opacity: 0.95; }
+  70% { transform: scale(1.55); opacity: 0.15; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@keyframes syn-wheel-in {
+  from { opacity: 0; transform: scale(0.93) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
 
 .spin-slow { animation: spin-slow 120s linear infinite; }
 .spin-mid { animation: spin-slow 70s linear infinite; }
@@ -118,6 +131,20 @@ html {
 .float-y { animation: float-y 7s ease-in-out infinite; }
 .pulse-glow { animation: pulse-glow 3.4s ease-in-out infinite; }
 .orbit-pulse { animation: orbit-pulse 3.2s ease-in-out infinite; }
+.syn-dash-flow {
+  stroke-dasharray: 8 4;
+  animation: syn-dash-flow 1.3s linear infinite;
+}
+.syn-halo-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: syn-halo-ring 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+.syn-wheel-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: syn-wheel-in 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
 .anim-fade-up { animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .anim-pop { animation: pop-in 0.5s ease both; }
 .anim-flip { animation: flip-in 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

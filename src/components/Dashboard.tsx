@@ -69,6 +69,7 @@ interface Props {
   onRequery: (question: string, focus: FocusArea) => void;
   vault: VaultProfile[];
   onVaultAdd: (name: string) => void;
+  onVaultAddCustom: (name: string, memberInput: PredictionInput) => void;
   onVaultRemove: (id: string) => void;
   onVaultImport: (profiles: VaultProfile[]) => void;
   onVaultLoad: (p: VaultProfile) => void;
@@ -113,6 +114,7 @@ export function Dashboard({
   onRequery,
   vault,
   onVaultAdd,
+  onVaultAddCustom,
   onVaultRemove,
   onVaultImport,
   onVaultLoad,
@@ -179,16 +181,34 @@ export function Dashboard({
       { id: 'm-full', group: zh ? '分頁' : 'Views', label: zh ? '❖ 完整 28 門派詳盤' : '❖ Full 28-School Charts', run: () => setViewMode('full') },
       { id: 'm-audit', group: zh ? '分頁' : 'Views', label: zh ? '🛡️ 口徑與依據卡' : '🛡️ Provenance Audit', run: () => setViewMode('audit') },
     ];
-    const toolItems: PaletteItem[] = TOOLS.map((t) => ({
-      id: `t-${t.id}`,
-      group: zh ? '進階工具' : 'Tools',
-      label: `${t.emoji} ${zh ? t.zh : t.en}`,
-      hint: zh ? t.dzh : t.den,
-      run: () => {
-        setViewMode('tools');
-        setTimeout(() => window.dispatchEvent(new CustomEvent('co:tool', { detail: t.id })), 60);
+    const toolItems: PaletteItem[] = [
+      ...TOOLS.map((t) => ({
+        id: `t-${t.id}`,
+        group: zh ? '進階工具' : 'Tools',
+        label: `${t.emoji} ${zh ? t.zh : t.en}`,
+        hint: zh ? t.dzh : t.den,
+        run: () => {
+          setViewMode('tools');
+          setTimeout(() => window.dispatchEvent(new CustomEvent('co:tool', { detail: t.id })), 60);
+        },
+      })),
+      {
+        id: 't-timeline-poster',
+        group: zh ? '進階工具' : 'Tools',
+        label: zh ? '🖼️ 流年大事紀分享海報' : '🖼️ Life Timeline Shareable Poster',
+        hint: zh ? '直接開啟流年曲線與大事里程碑海報' : 'Open 1080×1440 life timeline poster directly',
+        run: () => {
+          setViewMode('tools');
+          setTimeout(
+            () =>
+              window.dispatchEvent(
+                new CustomEvent('co:tool', { detail: { tool: 'poster', posterTemplate: 'timeline' } })
+              ),
+            60
+          );
+        },
       },
-    }));
+    ];
     const actions: PaletteItem[] = [
       { id: 'a-top', group: zh ? '動作' : 'Actions', label: zh ? '回到頁面頂端' : 'Scroll to top', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
       { id: 'a-edit', group: zh ? '動作' : 'Actions', label: zh ? '修改出生資訊／重新抽牌' : 'Edit inputs / recast', run: onEditInputs },
@@ -456,6 +476,7 @@ export function Dashboard({
             locale={locale}
             vault={vault}
             onVaultAdd={onVaultAdd}
+            onVaultAddCustom={onVaultAddCustom}
             onVaultRemove={onVaultRemove}
             onVaultImport={onVaultImport}
             onVaultLoad={onVaultLoad}

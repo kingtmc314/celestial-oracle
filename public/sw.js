@@ -1,5 +1,5 @@
 /* Celestial Oracle — offline cache (same-origin static assets only; no personal data is ever cached). */
-const VERSION = 'co-v4';
+const VERSION = 'co-v5';
 const EXTRA = ['./manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 /**

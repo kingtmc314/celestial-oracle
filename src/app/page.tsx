@@ -148,6 +148,10 @@ export default function HomePage() {
     const snapshot: PredictionInput = JSON.parse(JSON.stringify(input));
     setVault((v) => [...v, { id: `${Date.now()}-${v.length}`, name, createdAt: new Date().toISOString(), input: snapshot }]);
   };
+  const handleVaultAddCustom = (name: string, memberInput: PredictionInput) => {
+    const snapshot: PredictionInput = JSON.parse(JSON.stringify(memberInput));
+    setVault((v) => [...v, { id: `${Date.now()}-${v.length}`, name, createdAt: new Date().toISOString(), input: snapshot }]);
+  };
   const handleVaultRemove = (id: string) => setVault((v) => v.filter((p) => p.id !== id));
   const handleVaultImport = (profiles: VaultProfile[]) =>
     setVault((v) => [...v, ...profiles.filter((p) => !v.some((x) => x.id === p.id))]);
@@ -204,6 +208,7 @@ export default function HomePage() {
               onRequery={handleRequery}
               vault={vault}
               onVaultAdd={handleVaultAdd}
+              onVaultAddCustom={handleVaultAddCustom}
               onVaultRemove={handleVaultRemove}
               onVaultImport={handleVaultImport}
               onVaultLoad={handleVaultLoad}

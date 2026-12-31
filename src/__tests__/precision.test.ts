@@ -244,6 +244,112 @@ describe('Western & Holistic Systems (Mayan, Numerology, Tarot, Runes, Full Mast
     expect(report.synthesis.masterDigest.threeDonts.length).toBe(3);
     expect(report.synthesis.masterDigest.triPillarRollup.length).toBe(6);
     expect(report.synthesis.masterDigest.quarterlyRoadmap.length).toBe(4);
-    expect(report.synthesis.masterDigest.schoolIndex.length).toBe(24);
+    expect(report.synthesis.masterDigest.schoolIndex.length).toBe(28);
+  });
+
+  it('computes Alcabitius houses, exact Solar Return (<0.001°), Profections, Firdaria, San Shi United, Heluo/Meihua & Auspicious Dates', () => {
+    const taipei = {
+      id: 'TW-Taipei',
+      nameEn: 'Taipei',
+      nameZh: '台北',
+      countryEn: 'Taiwan',
+      countryZh: '台灣',
+      lat: 25.033,
+      lng: 121.5654,
+      timezone: 'Asia/Taipei',
+    };
+
+    const report = runMasterPrediction({
+      birthDate: '1990-05-03',
+      birthTime: '08:00',
+      city: taipei,
+      gender: 'female',
+      chineseName: '陳雅婷',
+      englishName: 'Ya-Ting Chen',
+      ziHourRule: 'split',
+      houseSystem: 'alcabitius',
+      focusArea: 'decision',
+      userQuestion: '今年適不適合啟動新事業合作？',
+      targetYear: 2026,
+    });
+
+    // 1. Alcabitius 12-house cusps & Solar Return < 0.001° precision
+    expect(report.astrology.houseSystem).toBe('alcabitius');
+    expect(report.astrology.houseCusps.length).toBe(12);
+    expect(report.westernPredictive.solarReturn.longitudeErrorDeg).toBeLessThan(0.001);
+    expect(report.westernPredictive.profection.ageInTargetYear).toBe(36);
+    expect(report.westernPredictive.profection.profectedHouse).toBe(1); // 36 % 12 + 1 = 1st house!
+    expect(report.westernPredictive.firdaria.majorLord.en.length).toBeGreaterThan(2);
+
+    // 2. San Shi United & Heluo/Meihua
+    expect(report.sanShiExtended.taiyi.bureauNumber).toBeGreaterThanOrEqual(1);
+    expect(report.sanShiExtended.taiyi.bureauNumber).toBeLessThanOrEqual(72);
+    expect(report.sanShiExtended.sanShiUnited.harmonyScore).toBeGreaterThanOrEqual(68);
+    expect(report.heluoMeihua.heluo.yuantangLine).toBeGreaterThanOrEqual(1);
+    expect(report.heluoMeihua.heluo.yuantangLine).toBeLessThanOrEqual(6);
+    expect(report.heluoMeihua.meihua.changingLine).toBeGreaterThanOrEqual(1);
+
+    // 3. Personalized Auspicious Date Selector
+    expect(report.auspiciousDates.purpose).toBe('contract'); // derived from focusArea='decision'
+    expect(report.auspiciousDates.topDates.length).toBe(5);
+    expect(report.auspiciousDates.conditionEcho.length).toBeGreaterThanOrEqual(3);
+    expect(report.auspiciousDates.topDates[0].score).toBeGreaterThanOrEqual(
+      report.auspiciousDates.topDates[4].score
+    );
+
+    // 4. Provenance Audit, Rectification Matrix & Direct Answer + Non-Averaged Divergences
+    expect(report.audit.zeroCloudVerified).toBe(true);
+    expect(report.audit.techniqueCards.length).toBe(28);
+    expect(report.audit.techniqueCards[0].citeId).toBe('E1');
+    expect(report.audit.techniqueCards[27].citeId).toBe('E28');
+    expect(report.audit.rectificationCandidates.length).toBe(5);
+    expect(report.synthesis.masterDigest.directAnswer.hasCustomQuestion).toBe(true);
+    expect(report.synthesis.masterDigest.directAnswer.citations.length).toBeGreaterThanOrEqual(4);
+    expect(report.synthesis.masterDigest.fourQuadrants.opportunities.length).toBe(2);
+    expect(report.synthesis.masterDigest.divergences.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('flags setting conflicts honestly when birth time is unknown or in late Zi hour', () => {
+    const hk = {
+      id: 'HK-HongKong',
+      nameEn: 'Hong Kong',
+      nameZh: '香港',
+      countryEn: 'Hong Kong',
+      countryZh: '香港',
+      lat: 22.3193,
+      lng: 114.1694,
+      timezone: 'Asia/Hong_Kong',
+    };
+
+    const unknownReport = runMasterPrediction({
+      birthDate: '1993-11-18',
+      birthTime: '12:00',
+      birthTimeUnknown: true,
+      city: hk,
+      gender: 'male',
+      ziHourRule: 'split',
+      houseSystem: 'placidus',
+      focusArea: 'overall',
+      targetYear: 2026,
+    });
+
+    expect(unknownReport.audit.dataCompletenessPct).toBeLessThan(80);
+    expect(unknownReport.audit.settingConflicts.some((c) => c.severity === 'critical')).toBe(true);
+    expect(unknownReport.audit.techniqueCards.find((c) => c.citeId === 'E5')?.status).toBe('skipped');
+    expect(unknownReport.audit.techniqueCards.find((c) => c.citeId === 'E2')?.status).toBe('degraded');
+
+    const lateZiReport = runMasterPrediction({
+      birthDate: '1993-11-18',
+      birthTime: '23:30',
+      city: hk,
+      gender: 'male',
+      ziHourRule: 'split',
+      houseSystem: 'placidus',
+      focusArea: 'overall',
+      targetYear: 2026,
+    });
+    expect(
+      lateZiReport.audit.settingConflicts.some((c) => c.title['zh-TW'].includes('晚子時'))
+    ).toBe(true);
   });
 });

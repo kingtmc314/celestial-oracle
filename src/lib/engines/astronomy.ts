@@ -284,6 +284,40 @@ export function computeHouses(
     return { ascendant: asc, midheaven: mc, cusps };
   }
 
+  // Classical Alcabitius House System (Declination/Semi-Arc Equatorial Trisection)
+  if (system === 'alcabitius') {
+    const cusps = new Array<number>(12).fill(0);
+    cusps[0] = asc;
+    cusps[9] = mc;
+    cusps[6] = normDeg(asc + 180);
+    cusps[3] = normDeg(mc + 180);
+
+    const ascRad = asc * DEG2RAD;
+    const raAsc = normDeg(Math.atan2(Math.sin(ascRad) * Math.cos(eps), Math.cos(ascRad)) * RAD2DEG);
+    const dsaArc = normDeg(raAsc - ramcDeg); // Equatorial arc from MC to ASC
+    const nsaArc = normDeg(ramcDeg + 180 - raAsc); // Equatorial arc from ASC to IC
+
+    const projectRaToEcliptic = (raDeg: number) => {
+      const r = raDeg * DEG2RAD;
+      return normDeg(Math.atan2(Math.sin(r), Math.cos(r) * Math.cos(eps)) * RAD2DEG);
+    };
+
+    const c11 = projectRaToEcliptic(normDeg(ramcDeg + dsaArc / 3));
+    const c12 = projectRaToEcliptic(normDeg(ramcDeg + (2 * dsaArc) / 3));
+    const c2 = projectRaToEcliptic(normDeg(raAsc + nsaArc / 3));
+    const c3 = projectRaToEcliptic(normDeg(raAsc + (2 * nsaArc) / 3));
+
+    cusps[10] = c11;
+    cusps[11] = c12;
+    cusps[1] = c2;
+    cusps[2] = c3;
+    cusps[4] = normDeg(c11 + 180);
+    cusps[5] = normDeg(c12 + 180);
+    cusps[7] = normDeg(c2 + 180);
+    cusps[8] = normDeg(c3 + 180);
+    return { ascendant: asc, midheaven: mc, cusps };
+  }
+
   // Placidus House Cusps (iterative semi-arc method; Porphyry fallback above polar circle |lat| >= 66°)
   const cusps = new Array<number>(12).fill(0);
   cusps[0] = asc; // House 1
@@ -380,4 +414,52 @@ export function computeHouses(
   }
 
   return { ascendant: asc, midheaven: mc, cusps };
+}
+
+/**
+ * Computes exact Solar Return instant in `targetYear` when the geocentric tropical Sun
+ * returns to `natalSunLonDeg` via Newton-Raphson iteration (< 0.0001° / < 1s precision).
+ */
+export function findSolarReturnTimestamp(
+  natalSunLonDeg: number,
+  targetYear: number,
+  birthMonth: number,
+  birthDay: number
+): { date: Date; errorDeg: number } {
+  // Initial guess around the targetYear birthday at 12:00 UTC
+  let tMs = Date.UTC(targetYear, birthMonth - 1, Math.min(28, Math.max(1, birthDay)), 12, 0, 0);
+  const targetLon = normDeg(natalSunLonDeg);
+
+  for (let i = 0; i < 10; i++) {
+    const curLon = getTropicalLongitude('Sun', new Date(tMs));
+    let delta = targetLon - curLon;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    if (Math.abs(delta) < 1e-5) {
+      return { date: new Date(tMs), errorDeg: Math.abs(delta) };
+    }
+    // Solar apparent speed ~0.985647 deg/day
+    const dtDays = delta / 0.985647;
+    tMs += dtDays * 86400 * 1000;
+  }
+
+  const finalLon = getTropicalLongitude('Sun', new Date(tMs));
+  return { date: new Date(tMs), errorDeg: angularDiff(finalLon, targetLon) };
+}
+
+/**
+ * Computes exact Greenwich Mean/Apparent Sidereal Time (RAMC in degrees) and Obliquity
+ * for any UTC Date and geographic longitude — reusable for Solar Returns & Transits.
+ */
+export function computeRamcAndObliquity(
+  utcDate: Date,
+  longitudeDeg: number
+): { ramcDeg: number; obliquityDeg: number } {
+  const time = Astronomy.MakeTime(utcDate);
+  const gastHours = Astronomy.SiderealTime(time);
+  const ramcDeg = normDeg(gastHours * 15 + longitudeDeg);
+  const jd = time.ut + 2451545.0;
+  const T = (jd - 2451545.0) / 36525.0;
+  const obliquityDeg = 23.43929111 - (46.815 * T + 0.00059 * T * T - 0.001813 * T * T * T) / 3600;
+  return { ramcDeg, obliquityDeg };
 }

@@ -12,7 +12,10 @@ import {
   calculatePalmistryFace,
   calculateTiebanShenshu,
 } from './easternLineages';
+import { calculateHeluoMeihua, calculateSanShiExtended } from './sanshiHeluo';
+import { calculateAuspiciousDates } from './auspiciousDates';
 import { calculateAstrology } from './astrology';
+import { calculateWesternPredictive } from './predictiveWestern';
 import { calculateTarot } from './tarot';
 import { calculateNumerology } from './numerology';
 import { calculateRunes } from './runes';
@@ -30,11 +33,13 @@ import {
   calculateChakras,
   calculateEnneagramAkashic,
 } from './holisticLineages';
+import { buildAuditProvenance } from './provenance';
 import { runSensitivityAudit, synthesizeAllSystems } from './synthesis';
 
 /**
- * Runs all 24 Eastern (10), Western (8), and Holistic (6) metaphysical schools
- * 100% locally in RAM with VSOP87 astronomical precision (< 0.005% computational tolerance).
+ * Runs all 28 Eastern (13), Western (9), and Holistic (6) metaphysical schools +
+ * Horosa-inspired Provenance Audit & Rectification Matrix 100% locally in RAM
+ * with VSOP87/ELP2000 astronomical precision (< 0.005% computational tolerance).
  */
 export function runMasterPrediction(input: PredictionInput): FullPredictionReport {
   const effectiveTime = input.birthTimeUnknown ? '12:00' : input.birthTime || '12:00';
@@ -52,7 +57,7 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
 
   const seedKey = `${resolvedGregorianDate}|${effectiveTime}|${input.city.id}|${input.focusArea}|${input.userQuestion || ''}|${targetYear}`;
 
-  // 2. Eastern Metaphysics & Divination — 10 Complete Lineages (中式命理與術數十大門派)
+  // 2. Eastern Metaphysics & Divination — 13 Complete Lineages
   const bazi = calculateBaZi(astroCtx.trueSolarDate, input.gender, input.ziHourRule, targetYear);
   const ziwei = calculateZiWei(astroCtx.trueSolarDate, input.gender, input.ziHourRule, targetYear);
   const iching = calculateIChing(input.ichingCoins, astroCtx.trueSolarDate, (input.userQuestion || '').length);
@@ -63,9 +68,41 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
   const boneWeight = calculateBoneWeight(astroCtx.trueSolarDate);
   const fengShui = calculateFengShui(astroCtx.trueSolarDate, input.gender, targetYear);
   const palmistryFace = calculatePalmistryFace(input.palmistryFace, bazi);
+  const sanShiExtended = calculateSanShiExtended(
+    astroCtx.trueSolarDate,
+    astroCtx.precision.solarLongitudeDeg,
+    bazi,
+    qimen,
+    daLiuRen,
+    targetYear
+  );
+  const heluoMeihua = calculateHeluoMeihua(
+    astroCtx.trueSolarDate,
+    bazi,
+    (input.userQuestion || '').trim().length
+  );
+  const defaultDatePurpose =
+    input.focusArea === 'career'
+      ? 'business'
+      : input.focusArea === 'wealth'
+      ? 'wealth'
+      : input.focusArea === 'love'
+      ? 'romance'
+      : input.focusArea === 'decision'
+      ? 'contract'
+      : 'general';
+  const auspiciousDates = calculateAuspiciousDates(bazi, targetYear, defaultDatePurpose);
 
-  // 3. Western Occult & Astrology — 8 Complete Lineages (西洋占星與神秘學八大門派)
+  // 3. Western Occult & Astrology — 9 Complete Lineages
   const astrology = calculateAstrology(astroCtx, input.city.lat, input.houseSystem, targetYear);
+  const westernPredictive = calculateWesternPredictive(
+    astrology,
+    astroCtx.utcDate,
+    resolvedGregorianDate,
+    input.city,
+    input.houseSystem,
+    targetYear
+  );
   const vedic = calculateVedic(astrology, astroCtx.utcDate, targetYear);
   const tarot = calculateTarot(input.tarotDraw, seedKey);
   const lenormand = calculateLenormand(input.lenormandDraw, seedKey + '|lenormand');
@@ -74,7 +111,7 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
   const runes = calculateRunes(input.runeDraw, seedKey);
   const astroDice = calculateAstroDice(input.astroDice, seedKey + '|dice');
 
-  // 4. Modern Holistic Mind-Body-Spirit — 6 Complete Lineages (新興身心靈六大門派)
+  // 4. Modern Holistic Mind-Body-Spirit — 6 Complete Lineages
   const humanDesign = calculateHumanDesign(astroCtx);
   const geneKeys = calculateGeneKeys(humanDesign);
   const mayan = calculateMayan(resolvedGregorianDate);
@@ -82,9 +119,10 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
   const enneagramAkashic = calculateEnneagramAkashic(numerology, astrology, input.enneagramSelfHint);
   const angelOracle = calculateAngelOracle(numerology, mayan, targetYear);
 
-  // 5. Birth-Time Boundary Sensitivity Audit & 24-School Cross-System Triangulation
+  // 5. Birth-Time Boundary Sensitivity Audit & Provenance Report
+  const normalizedInput: PredictionInput = { ...input, birthTime: effectiveTime, targetYear };
   const sensitivityWarnings = runSensitivityAudit(
-    { ...input, birthTime: effectiveTime },
+    normalizedInput,
     resolvedGregorianDate,
     bazi,
     astrology,
@@ -92,9 +130,46 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
     targetYear
   );
 
+  const audit = buildAuditProvenance({
+    input: normalizedInput,
+    resolvedGregorianDate,
+    precision: astroCtx.precision,
+    targetYear,
+    sensitivityWarnings,
+    bazi,
+    ziwei,
+    iching,
+    qimen,
+    nameology,
+    daLiuRen,
+    tieban,
+    boneWeight,
+    fengShui,
+    palmistryFace,
+    sanShiExtended,
+    heluoMeihua,
+    auspiciousDates,
+    astrology,
+    westernPredictive,
+    vedic,
+    tarot,
+    lenormand,
+    numerology,
+    kabbalah,
+    runes,
+    astroDice,
+    humanDesign,
+    geneKeys,
+    mayan,
+    chakras,
+    enneagramAkashic,
+    angelOracle,
+  });
+
+  // 6. 28-School HeCan Cross-System Synthesis (with Non-Averaged Divergences)
   const synthesis = synthesizeAllSystems(
     {
-      input: { ...input, birthTime: effectiveTime, targetYear },
+      input: normalizedInput,
       resolvedGregorianDate,
       bazi,
       ziwei,
@@ -106,7 +181,11 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
       boneWeight,
       fengShui,
       palmistryFace,
+      sanShiExtended,
+      heluoMeihua,
+      auspiciousDates,
       astrology,
+      westernPredictive,
       vedic,
       tarot,
       lenormand,
@@ -155,7 +234,11 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
     boneWeight,
     fengShui,
     palmistryFace,
+    sanShiExtended,
+    heluoMeihua,
+    auspiciousDates,
     astrology,
+    westernPredictive,
     vedic,
     tarot,
     lenormand,
@@ -169,6 +252,7 @@ export function runMasterPrediction(input: PredictionInput): FullPredictionRepor
     chakras,
     enneagramAkashic,
     angelOracle,
+    audit,
     synthesis,
   };
 }

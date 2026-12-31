@@ -2,6 +2,7 @@ import {
   AngelOracleResult,
   AstroDiceResult,
   AstrologyResult,
+  AuspiciousDatesResult,
   BaZiResult,
   BilingualText,
   BoneWeightResult,
@@ -13,6 +14,7 @@ import {
   FengShuiResult,
   FocusArea,
   GeneKeysResult,
+  HeluoMeihuaResult,
   HumanDesignResult,
   IChingResult,
   KabbalahResult,
@@ -24,11 +26,13 @@ import {
   PredictionInput,
   QiMenResult,
   RunesResult,
+  SanShiExtendedResult,
   SensitivityWarning,
   SynthesisResult,
   TarotResult,
   TiebanResult,
   VedicResult,
+  WesternPredictiveResult,
   ZiWeiResult,
 } from '../types';
 import { computeAstronomicalContext } from './astronomy';
@@ -56,7 +60,11 @@ interface EngineBundle {
   boneWeight: BoneWeightResult;
   fengShui: FengShuiResult;
   palmistryFace: PalmistryFaceResult;
+  sanShiExtended: SanShiExtendedResult;
+  heluoMeihua: HeluoMeihuaResult;
+  auspiciousDates: AuspiciousDatesResult;
   astrology: AstrologyResult;
+  westernPredictive: WesternPredictiveResult;
   vedic: VedicResult;
   tarot: TarotResult;
   lenormand: LenormandResult;
@@ -343,7 +351,11 @@ export function synthesizeAllSystems(
     boneWeight,
     fengShui,
     palmistryFace,
+    sanShiExtended,
+    heluoMeihua,
+    auspiciousDates,
     astrology,
+    westernPredictive,
     vedic,
     tarot,
     lenormand,
@@ -860,8 +872,8 @@ export function synthesizeAllSystems(
   };
 
   const executiveSummary: BilingualText = {
-    'zh-TW': `經 24 大東方術數（10派）、西洋神秘占星（8派）與身心靈系統（6派）全門派高精度合參（跨系統共識度 ${overallResonanceScore}%），您屬於極具辨識度的「${archetypeTitle['zh-TW']}」格局（八字「${bazi.geJu.name['zh-TW'].split('（')[0]}」・稱骨「${boneWeight.weightDisplayZh}」・吠陀月宿「${vedic.nakshatra.name['zh-TW']}」）。針對您關注的「${focusTagZh[input.focusArea]}」，各門派一致指向：順應人類圖「${humanDesign.strategy['zh-TW']}」與八字喜用五行「${favZhStr}」，把握 ${targetYear} 年（個人流年數 ${numerology.personalYear}・天使頻率 ${angelOracle.primaryNumber}）黃金高峰月「${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')}」，以「${geneKeys.spheres[0].gift['zh-TW']}」為槓桿即可迎來高維突破。`,
-    en: `Across all 24 Eastern (10), Western (8), and Holistic (6) lineages (${overallResonanceScore}% cross-system resonance), your unified blueprint forms the ${archetypeTitle.en} archetype (${bazi.geJu.name.en} · ${boneWeight.totalLiang} Liang · Vedic ${vedic.nakshatra.name.en}). Astronomical cycles and live oracles converge: pair Human Design Strategy (${humanDesign.strategy.en}) with favorable BaZi elements (${bazi.favorableElements.join(', ')}) and Gene Keys Gift (${geneKeys.spheres[0].gift.en}), focusing key moves on peak ${targetYear} months (${peakMonths.map((m) => m.monthLabel.en).join(', ')}).`,
+    'zh-TW': `經 28 大全門派（中式 13 派含三式合一／河洛梅花／黃金擇日、西洋 9 派含太陽返照／小限／法達、身心靈 6 派）高精度合參（跨系統共識度 ${overallResonanceScore}%），您屬於極具辨識度的「${archetypeTitle['zh-TW']}」格局（八字「${bazi.geJu.name['zh-TW'].split('（')[0]}」・稱骨「${boneWeight.weightDisplayZh}」・吠陀月宿「${vedic.nakshatra.name['zh-TW']}」）。針對「${focusTagZh[input.focusArea]}」，各派指出：順應人類圖「${humanDesign.strategy['zh-TW']}」與八字喜用「${favZhStr}」，配合西洋小限第 ${westernPredictive.profection.profectedHouse} 宮（${westernPredictive.profection.timeLord['zh-TW']}）、三式合一（共振 ${sanShiExtended.sanShiUnited.harmonyScore}%）與首選吉日 ${auspiciousDates.topDates[0]?.dateStr}，把握 ${targetYear} 年黃金高峰月「${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')}」即可迎來高維突破。`,
+    en: `Across all 28 Eastern (13), Western (9), and Holistic (6) schools (${overallResonanceScore}% resonance), your unified blueprint forms ${archetypeTitle.en}. Aligning Human Design (${humanDesign.strategy.en}), favorable BaZi elements (${bazi.favorableElements.join(', ')}), House ${westernPredictive.profection.profectedHouse} Profection, San Shi United (${sanShiExtended.sanShiUnited.harmonyScore}%), and top Golden Date ${auspiciousDates.topDates[0]?.dateStr} concentrates maximum leverage in ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
   };
 
   const topConvergences: BilingualText[] = [
@@ -918,6 +930,8 @@ export function synthesizeAllSystems(
   );
   const masterDigest = buildMasterDigest({
     targetYear,
+    focusArea: input.focusArea,
+    userQuestion: input.userQuestion,
     bazi,
     ziwei,
     iching,
@@ -928,7 +942,11 @@ export function synthesizeAllSystems(
     boneWeight,
     fengShui,
     palmistryFace,
+    sanShiExtended,
+    heluoMeihua,
+    auspiciousDates,
     astrology,
+    westernPredictive,
     vedic,
     tarot,
     lenormand,

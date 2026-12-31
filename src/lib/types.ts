@@ -8,7 +8,15 @@ export interface BilingualText {
 export type Gender = 'male' | 'female';
 export type CalendarType = 'solar' | 'lunar';
 export type ZiHourRule = 'split' | 'nextDay';
-export type HouseSystem = 'placidus' | 'wholeSign';
+export type HouseSystem = 'placidus' | 'wholeSign' | 'alcabitius';
+export type DateSelectionPurpose =
+  | 'general'
+  | 'contract'
+  | 'business'
+  | 'moving'
+  | 'romance'
+  | 'wealth'
+  | 'travel';
 export type FocusArea =
   | 'overall'
   | 'career'
@@ -650,13 +658,42 @@ export interface SchoolIndexItem {
   oneLiner: BilingualText;
 }
 
+export interface DirectQuestionVerdict {
+  hasCustomQuestion: boolean;
+  questionLabel: BilingualText;
+  stance: 'strong_go' | 'strategic_go' | 'cautious_wait' | 'pivot_needed';
+  stanceLabel: BilingualText;
+  confidencePct: number;
+  directAnswer: BilingualText;
+  bestWindow: BilingualText;
+  citations: string[]; // e.g. ['E1', 'E2', 'E11', 'E19']
+}
+
+export interface HeCanDivergenceItem {
+  topic: BilingualText;
+  sideA: { school: BilingualText; citeId: string; stance: BilingualText };
+  sideB: { school: BilingualText; citeId: string; stance: BilingualText };
+  resolutionAdvice: BilingualText;
+}
+
+export interface FourQuadrantStrategy {
+  opportunities: { text: BilingualText; citations: string[] }[];
+  risks: { text: BilingualText; citations: string[] }[];
+  timingWindows: { text: BilingualText; citations: string[] }[];
+  actionDirectives: { text: BilingualText; citations: string[] }[];
+}
+
 export interface MasterDigest {
+  directAnswer: DirectQuestionVerdict;
   oneSentenceVerdict: BilingualText;
   threeDos: BilingualText[];
   threeDonts: BilingualText[];
+  fourQuadrants: FourQuadrantStrategy;
+  convergences: { text: BilingualText; citations: string[] }[];
+  divergences: HeCanDivergenceItem[];
   triPillarRollup: TriPillarRollupRow[];
   quarterlyRoadmap: QuarterlyStrategy[];
-  schoolIndex: SchoolIndexItem[]; // All 24 schools distilled into 1-line index cards
+  schoolIndex: SchoolIndexItem[]; // All 28 schools distilled into 1-line index cards
 }
 
 export interface SynthesisResult {
@@ -842,6 +879,180 @@ export interface AngelOracleResult {
   summary: BilingualText;
 }
 
+// --- NEW EXTENDED CLASSICAL & PREDICTIVE ENGINES (Horosa-Inspired Audit & Timing Upgrade) ---
+export interface WesternPredictiveResult {
+  targetYear: number;
+  solarReturn: {
+    exactTimestampUtc: string;
+    exactLocalDisplay: string;
+    longitudeErrorDeg: number;
+    ascendantSign: BilingualText;
+    midheavenSign: BilingualText;
+    sunHouse: number;
+    moonSign: BilingualText;
+    annualTheme: BilingualText;
+  };
+  profection: {
+    ageInTargetYear: number;
+    profectedHouse: number;
+    profectedSign: BilingualText;
+    timeLord: BilingualText;
+    timeLordNatalHouse: number;
+    houseTheme: BilingualText;
+    verdict: BilingualText;
+  };
+  firdaria: {
+    sect: 'day' | 'night';
+    sectLabel: BilingualText;
+    majorLord: BilingualText;
+    majorRange: string;
+    subLord: BilingualText;
+    subRange: string;
+    meaning: BilingualText;
+  };
+  solarArcAndTransits: {
+    solarArcDeg: number;
+    directedSunSign: BilingualText;
+    activeTransits: {
+      transitPlanet: BilingualText;
+      aspect: BilingualText;
+      natalPoint: BilingualText;
+      orbDeg: number;
+      tone: 'harmonious' | 'challenge' | 'intense';
+      interpretation: BilingualText;
+    }[];
+  };
+  summary: BilingualText;
+}
+
+export interface SanShiExtendedResult {
+  taiyi: {
+    accumulatedYears: number;
+    bureauNumber: number;
+    palaceName: BilingualText;
+    hostCount: number; // 主算
+    guestCount: number; // 客算
+    stance: BilingualText;
+    macroVerdict: BilingualText;
+  };
+  jinkou: {
+    renYuan: string; // 人元
+    guiShen: BilingualText; // 貴神
+    jiangShen: string; // 將神
+    diFen: string; // 地分
+    elementFlow: BilingualText;
+    verdict: BilingualText;
+  };
+  sanShiUnited: {
+    harmonyScore: number;
+    heavenEarthHumanVerdict: BilingualText;
+    strategicDirective: BilingualText;
+  };
+  summary: BilingualText;
+}
+
+export interface HeluoMeihuaResult {
+  heluo: {
+    heavenNumber: number; // 天數
+    earthNumber: number; // 地數
+    preHeavenHexagram: BilingualText;
+    postHeavenHexagram: BilingualText;
+    yuantangLine: number; // 1..6 元堂爻
+    lifeTone: BilingualText;
+  };
+  meihua: {
+    upperTrigram: BilingualText;
+    lowerTrigram: BilingualText;
+    tiElement: BilingualText; // 體卦五行
+    yongElement: BilingualText; // 用卦五行
+    tiYongRelation: BilingualText;
+    changingLine: number;
+    mutualHexagram: BilingualText;
+    outcomeVerdict: BilingualText;
+  };
+  summary: BilingualText;
+}
+
+export interface AuspiciousDateCandidate {
+  dateStr: string; // YYYY-MM-DD
+  weekdayLabel: BilingualText;
+  lunarDateZh: string;
+  dayGanZhi: string;
+  zhiXing: string; // 建除十二神
+  xiu: string; // 二十八宿
+  chongSha: string; // 沖煞
+  pengZu: string;
+  yi: string[];
+  ji: string[];
+  bestHours: string[]; // e.g. ['辰時 (07-09)', '巳時 (09-11)']
+  lunarPhaseLabel: BilingualText;
+  score: number;
+  reasons: BilingualText[];
+}
+
+export interface AuspiciousDatesResult {
+  purpose: DateSelectionPurpose;
+  purposeLabel: BilingualText;
+  scanWindow: string;
+  conditionEcho: BilingualText[]; // Transparent "條件按此理解" echo
+  topDates: AuspiciousDateCandidate[];
+  avoidDates: {
+    dateStr: string;
+    dayGanZhi: string;
+    reason: BilingualText;
+  }[];
+  summary: BilingualText;
+}
+
+export interface SettingAuditEntry {
+  key: string;
+  label: BilingualText;
+  value: BilingualText;
+  source: 'user' | 'place' | 'default';
+}
+
+export interface SettingConflictWarning {
+  severity: 'info' | 'warning' | 'critical';
+  title: BilingualText;
+  detail: BilingualText;
+  affectedSchools: string[];
+}
+
+export interface TechniqueProvenanceCard {
+  citeId: string; // E1 .. E28
+  schoolId: string; // DOM anchor id
+  pillar: 'eastern' | 'western' | 'holistic';
+  name: BilingualText;
+  convention: BilingualText; // 採用口徑/流派規則
+  engineSource: BilingualText; // 實測算源
+  status: 'verified' | 'degraded' | 'skipped';
+  statusNote: BilingualText;
+  evidenceQuote: BilingualText; // 盤面核心鐵證
+}
+
+export interface RectificationCandidate {
+  offsetLabel: BilingualText;
+  testTime: string;
+  baziHourPillar: string;
+  ziweiMingStars: string;
+  ascendantSign: BilingualText;
+  archetypeClue: BilingualText;
+  isCurrent: boolean;
+}
+
+export interface AuditProvenanceReport {
+  runFingerprint: string;
+  engineVersion: string;
+  zeroCloudVerified: boolean;
+  dataCompletenessPct: number;
+  missingFacts: BilingualText[];
+  settingsAudit: SettingAuditEntry[];
+  settingConflicts: SettingConflictWarning[];
+  techniqueCards: TechniqueProvenanceCard[];
+  rectificationCandidates: RectificationCandidate[];
+  limitations: BilingualText[];
+}
+
 export interface FullPredictionReport {
   generatedAtIso: string;
   inputEcho: {
@@ -858,7 +1069,7 @@ export interface FullPredictionReport {
     mbti?: string;
   };
   precision: PrecisionMetrics;
-  // Eastern (10)
+  // Eastern (13)
   bazi: BaZiResult;
   ziwei: ZiWeiResult;
   iching: IChingResult;
@@ -869,8 +1080,12 @@ export interface FullPredictionReport {
   boneWeight: BoneWeightResult;
   fengShui: FengShuiResult;
   palmistryFace: PalmistryFaceResult;
-  // Western (8)
+  sanShiExtended: SanShiExtendedResult;
+  heluoMeihua: HeluoMeihuaResult;
+  auspiciousDates: AuspiciousDatesResult;
+  // Western (9)
   astrology: AstrologyResult;
+  westernPredictive: WesternPredictiveResult;
   vedic: VedicResult;
   tarot: TarotResult;
   lenormand: LenormandResult;
@@ -885,6 +1100,8 @@ export interface FullPredictionReport {
   chakras: ChakraResult;
   enneagramAkashic: EnneagramAkashicResult;
   angelOracle: AngelOracleResult;
+  // Provenance & Audit Center
+  audit: AuditProvenanceReport;
   // Grand Synthesis
   synthesis: SynthesisResult;
 }

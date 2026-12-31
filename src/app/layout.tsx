@@ -9,9 +9,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: '天機全維度命理觀星台 | Celestial Oracle · 24-School Local Prediction',
+  title: '天機全維度命理觀星台 | Celestial Oracle · 28-School Local Prediction & Date Selector',
   description:
-    '100% Local Zero-Cloud 24-School Full-Lineage Metaphysics Engine combining Eastern Metaphysics, Western Astrology & Occult, and Modern Holistic Systems with <0.005% astronomical precision.',
+    '100% Local Zero-Cloud 28-School Full-Lineage Metaphysics & Auspicious Date Engine with Clarification Gate, Provenance Audit Cards, Solar Return, Firdaria, San Shi United & <0.005% astronomical precision.',
   manifest: './manifest.webmanifest',
   icons: {
     icon: [

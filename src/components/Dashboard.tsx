@@ -17,6 +17,14 @@ import { FullPredictionReport, Locale, PredictionInput } from '@/lib/types';
 import { ResonanceRadar } from './charts/ResonanceRadar';
 import { MonthlyForecastChart } from './charts/MonthlyForecastChart';
 import { MasterDigestView } from './MasterDigestView';
+import { AuspiciousDateView } from './AuspiciousDateView';
+import { AuditProvenanceView } from './AuditProvenanceView';
+import {
+  HeluoMeihuaView,
+  ProvenanceFooter,
+  SanShiUnitedView,
+  WesternPredictiveView,
+} from './charts/ExtendedLineagesViews';
 import { BaZiChart } from './charts/BaZiChart';
 import { ZiWeiGrid } from './charts/ZiWeiGrid';
 import { NatalWheel } from './charts/NatalWheel';
@@ -55,7 +63,7 @@ interface Props {
 }
 
 type PillarTab = 'all' | 'eastern' | 'western' | 'holistic';
-type ViewMode = 'digest' | 'full';
+type ViewMode = 'digest' | 'dates' | 'full' | 'audit';
 
 export function Dashboard({ report, input, locale, onEditInputs }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('digest');
@@ -63,13 +71,27 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const fullReportRef = useRef<HTMLDivElement>(null);
 
+  const cardById = (citeId: string) =>
+    report.audit.techniqueCards.find((c) => c.citeId === citeId);
+
   const handleJumpToSchool = (schoolId: string, pillar: 'eastern' | 'western' | 'holistic') => {
+    if (schoolId === 'school-27') {
+      setViewMode('dates');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setViewMode('full');
     setTab(pillar);
     setTimeout(() => {
       const el = document.getElementById(schoolId);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+    }, 90);
+  };
+
+  const handleJumpToCiteId = (citeId: string) => {
+    const found = cardById(citeId);
+    if (!found) return;
+    handleJumpToSchool(found.schoolId, found.pillar);
   };
 
   const showEastern = tab === 'all' || tab === 'eastern';
@@ -108,40 +130,31 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
         fullReportRef={fullReportRef}
       />
 
-      {/* Primary View Mode Switcher: Executive Digest vs Full 24-School Dossier */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4af63]/35 bg-slate-950/85 p-2">
-        <div className="flex flex-1 flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setViewMode('digest')}
-            className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
-              viewMode === 'digest'
-                ? 'bg-gradient-to-r from-[#f0d593] to-[#d4af63] text-[#060913] shadow-lg'
-                : 'text-slate-300 hover:bg-slate-900'
-            }`}
-          >
-            ★ {locale === 'zh-TW' ? '終極歸納精華版（一頁看懂 24 門派結論）' : 'Executive Digest (All 24 Schools Distilled)'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('full')}
-            className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
-              viewMode === 'full'
-                ? 'bg-gradient-to-r from-[#f0d593] to-[#d4af63] text-[#060913] shadow-lg'
-                : 'text-slate-300 hover:bg-slate-900'
-            }`}
-          >
-            ❖ {locale === 'zh-TW' ? '完整 24 門派詳盤與互動星盤圖（全部展開）' : 'Full 24-School Charts & Deep Dossier'}
-          </button>
+      {/* Primary 4-Mode Navigation Hub: Master HeCan / Golden Dates / Full 28 Schools / Provenance Audit */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d4af63]/35 bg-slate-950/85 p-2">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-2">
+          {[
+            { id: 'digest' as const, zh: '★ 終極歸納合參', en: '★ Master HeCan Digest' },
+            { id: 'dates' as const, zh: '📅 黃金擇日 (挑日子)', en: '📅 Golden Date Picker' },
+            { id: 'full' as const, zh: '❖ 完整 28 門派詳盤', en: '❖ Full 28-School Charts' },
+            { id: 'audit' as const, zh: `🛡️ 口徑與依據卡 (${report.audit.dataCompletenessPct}%)`, en: `🛡️ Provenance Audit (${report.audit.dataCompletenessPct}%)` },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setViewMode(m.id)}
+              className={`rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
+                viewMode === m.id
+                  ? 'bg-gradient-to-r from-[#f0d593] to-[#d4af63] text-[#060913] shadow-lg'
+                  : 'text-slate-300 hover:bg-slate-900'
+              }`}
+            >
+              {locale === 'zh-TW' ? m.zh : m.en}
+            </button>
+          ))}
         </div>
-        <span className="hidden px-2 text-[11px] text-slate-400 md:inline">
-          {viewMode === 'digest'
-            ? locale === 'zh-TW'
-              ? '目前匯出 PDF 將輸出精簡歸納版'
-              : 'PDF export captures concise Digest'
-            : locale === 'zh-TW'
-            ? '目前匯出 PDF 將輸出完整 24 門派全集'
-            : 'PDF export captures complete 24-School dossier'}
+        <span className="hidden px-2 font-mono-astro text-[10.5px] text-slate-400 lg:inline">
+          {report.audit.runFingerprint}
         </span>
       </div>
 
@@ -159,8 +172,8 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 <Sparkles className="h-3 w-3" />
                 <span>
                   {locale === 'zh-TW'
-                    ? '24 大全門派終極宗師命書'
-                    : '24-School Full-Lineage Master Dossier'}
+                    ? '28 大全門派合參・宗師命書與依據總覽'
+                    : '28-School Full-Lineage Master Dossier'}
                 </span>
               </div>
               <h2 className="font-serif-celestial text-2xl font-bold text-[#f8e7bc] sm:text-3xl">
@@ -197,7 +210,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
               <div className="h-10 w-px bg-slate-800" />
               <div className="text-[11px] text-slate-300">
                 <div className="text-emerald-300 font-semibold">
-                  {locale === 'zh-TW' ? '24 / 24 門派完成' : '24 / 24 Schools'}
+                  {locale === 'zh-TW' ? '28 / 28 門派完成' : '28 / 28 Schools'}
                 </div>
                 <div className="font-mono-astro text-[10px] text-slate-400">
                   ε = {report.precision.computationalTolerancePct}%
@@ -304,6 +317,29 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
           </div>
         </div>
 
+        {/* MODE B: PERSONALIZED AUSPICIOUS DATE PICKER (黃金擇日儀表板) */}
+        {viewMode === 'dates' && (
+          <AuspiciousDateView
+            initialDates={report.auspiciousDates}
+            bazi={report.bazi}
+            targetYear={report.inputEcho.targetYear}
+            locale={locale}
+          />
+        )}
+
+        {/* MODE D: PROVENANCE & AUDIT CENTER (排盤口徑與技法依據中心) */}
+        {viewMode === 'audit' && (
+          <AuditProvenanceView
+            audit={report.audit}
+            precision={report.precision}
+            locale={locale}
+            onJumpToSchool={handleJumpToSchool}
+          />
+        )}
+
+        {/* MODE A & C: MASTER DIGEST & FULL 28-SCHOOL DOSSIER */}
+        {(viewMode === 'digest' || viewMode === 'full') && (
+          <>
         {/* Boundary Sensitivity Audit & Rectification Feedback */}
         <div className="grid gap-4 md:grid-cols-2">
           <div className="glass-panel rounded-2xl p-5 space-y-3">
@@ -365,9 +401,12 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
           targetYear={report.inputEcho.targetYear}
           locale={locale}
           onJumpToSchool={handleJumpToSchool}
+          onJumpToCiteId={handleJumpToCiteId}
+          onOpenDatesTab={() => setViewMode('dates')}
+          onOpenAuditTab={() => setViewMode('audit')}
         />
 
-        {/* Current 5-Dimension Reality vs 24-School Natal Alignment Diagnostic */}
+        {/* Current 5-Dimension Reality vs 28-School Natal Alignment Diagnostic */}
         {report.synthesis.currentStateDiagnosis && (
           <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -375,8 +414,8 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 <Sparkles className="h-5 w-5 text-emerald-300" />
                 <h3 className="font-serif-celestial text-xl font-bold text-[#f8e7bc]">
                   {locale === 'zh-TW'
-                    ? '現行五維實況 × 24 門派先天命盤「對照診斷與專屬處方」'
-                    : 'Current 5-Dimension Reality × 24-School Natal Alignment Prescription'}
+                    ? '現行五維實況 × 28 門派先天命盤「對照診斷與專屬處方」'
+                    : 'Current 5-Dimension Reality × 28-School Natal Alignment Prescription'}
                 </h3>
               </div>
               {report.synthesis.currentStateDiagnosis.provided && (
@@ -424,24 +463,40 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
           </section>
         )}
 
-        {/* EXPANDABLE FULL 24-SCHOOL DEEP SECTIONS */}
+        {/* EXPANDABLE FULL 28-SCHOOL DEEP SECTIONS */}
         {viewMode === 'digest' ? (
           <div className="no-print rounded-2xl border border-[#d4af63]/35 bg-slate-950/80 p-6 text-center space-y-3">
             <div className="font-serif-celestial text-lg font-bold text-[#f8e7bc]">
               {locale === 'zh-TW'
-                ? '想進一步查看全部 24 大門派原始星盤圖（紫微命盤・西洋星輪・卡巴拉生命樹・人類圖・12流月波形）？'
-                : 'Want to inspect all 24 interactive charts (Zi Wei, Natal Wheel, Kabbalah Tree, BodyGraph, 12-Month Curve)?'}
+                ? '想進一步查看全部 28 大門派原始星盤圖、西洋推運四重奏、三式合一、黃金擇日與技法依據卡？'
+                : 'Inspect all 28 interactive charts, Western Predictive Quartet, San Shi United, Golden Dates & Provenance Cards?'}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode('full');
-                setTab('all');
-              }}
-              className="rounded-xl bg-gradient-to-r from-[#f0d593] to-[#d4af63] px-6 py-2.5 text-xs font-bold text-[#060913] shadow-lg transition hover:brightness-110"
-            >
-              ❖ {locale === 'zh-TW' ? '展開完整 24 門派詳盤與 12 流月曲線' : 'Expand All 24 Schools & 12-Month Curve'}
-            </button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('full');
+                  setTab('all');
+                }}
+                className="rounded-xl bg-gradient-to-r from-[#f0d593] to-[#d4af63] px-5 py-2.5 text-xs font-bold text-[#060913] shadow-lg transition hover:brightness-110"
+              >
+                ❖ {locale === 'zh-TW' ? '展開完整 28 門派詳盤與 12 流月曲線' : 'Expand All 28 Schools & 12-Month Curve'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('dates')}
+                className="rounded-xl border border-[#d4af63]/50 bg-[#d4af63]/10 px-5 py-2.5 text-xs font-bold text-[#f8e7bc] transition hover:bg-[#d4af63]/20"
+              >
+                📅 {locale === 'zh-TW' ? '進入黃金擇日 (挑日子)' : 'Open Golden Date Selector'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('audit')}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-5 py-2.5 text-xs font-bold text-slate-200 transition hover:border-[#d4af63]"
+              >
+                🛡️ {locale === 'zh-TW' ? '查看排盤口徑與生時校正表' : 'Open Provenance & Rectification'}
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -676,9 +731,9 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
         {/* Pillar Filter Tabs */}
         <div className="no-print flex flex-wrap gap-2 pt-2">
           {[
-            { id: 'all' as const, zh: '全部 24 大門派完整展開', en: 'All 24 Schools' },
-            { id: 'eastern' as const, zh: '中式命理與術數 (10派)', en: 'Eastern Metaphysics (10)' },
-            { id: 'western' as const, zh: '西洋占星與神秘學 (8派)', en: 'Western Occult (8)' },
+            { id: 'all' as const, zh: '全部 28 大門派完整展開', en: 'All 28 Schools' },
+            { id: 'eastern' as const, zh: '中式命理與術數 (13派)', en: 'Eastern Metaphysics (13)' },
+            { id: 'western' as const, zh: '西洋占星與推運 (9派)', en: 'Western Occult & Predictive (9)' },
             { id: 'holistic' as const, zh: '新興身心靈系統 (6派)', en: 'Modern Holistic (6)' },
           ].map((item) => (
             <button
@@ -696,11 +751,11 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
           ))}
         </div>
 
-        {/* EASTERN METAPHYSICS (10 SYSTEMS) */}
+        {/* EASTERN METAPHYSICS (13 SYSTEMS) */}
         {showEastern && (
           <div className="space-y-5">
             <h3 className="border-l-4 border-[#d4af63] pl-3 font-serif-celestial text-xl font-bold text-[#f8e7bc]">
-              {locale === 'zh-TW' ? '壹、中式命理與術數十大門派' : 'I. Eastern Metaphysics & Divination (10 Schools)'}
+              {locale === 'zh-TW' ? '壹、中式命理與術數十三大門派（含三式合一・河洛梅花・黃金擇日）' : 'I. Eastern Metaphysics & Divination (13 Schools)'}
             </h3>
 
             <div id="school-1" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -708,6 +763,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 1. {locale === 'zh-TW' ? '八字命理（子平格局・五行喜用・大運・流年刑沖合害）' : 'BaZi Four Pillars, Ge Ju & Da Yun'}
               </h4>
               <BaZiChart data={report.bazi} locale={locale} />
+              <ProvenanceFooter card={cardById('E1')} locale={locale} />
             </div>
 
             <div id="school-2" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -718,13 +774,15 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
               <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
                 {report.ziwei.summary[locale]}
               </p>
+              <ProvenanceFooter card={cardById('E2')} locale={locale} />
             </div>
 
             <div id="school-3" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                3. {locale === 'zh-TW' ? '易經占卜（六爻／梅花易數・體用生剋・本互變卦）' : 'I Ching Hexagrams & Ti-Yong Analysis'}
+                3. {locale === 'zh-TW' ? '易經占卜（六爻・體用生剋・本互變卦）' : 'I Ching Hexagrams & Ti-Yong Analysis'}
               </h4>
               <IChingCard data={report.iching} locale={locale} />
+              <ProvenanceFooter card={cardById('E3')} locale={locale} />
             </div>
 
             <div id="school-4" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -735,6 +793,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
               <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
                 {report.qimen.summary[locale]}
               </p>
+              <ProvenanceFooter card={cardById('E4')} locale={locale} />
             </div>
 
             <div id="school-5" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -742,6 +801,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 5. {locale === 'zh-TW' ? '康熙字典五格姓名學與三才配置' : 'Kangxi Five-Grid Nameology'}
               </h4>
               <NameologyView data={report.nameology} locale={locale} />
+              <ProvenanceFooter card={cardById('E5')} locale={locale} />
             </div>
 
             <div id="school-6" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -749,6 +809,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 6. {locale === 'zh-TW' ? '大六壬神課（三式之首：月將天地盤・四課・三傳・十二天將）' : 'Da Liu Ren (Four Lessons & Three Transmissions)'}
               </h4>
               <DaLiuRenView data={report.daLiuRen} locale={locale} />
+              <ProvenanceFooter card={cardById('E6')} locale={locale} />
             </div>
 
             <div id="school-7" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -756,6 +817,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 7. {locale === 'zh-TW' ? '鐵板神數（皇極經世太玄數・考刻定盤條文）' : 'Tieban Shenshu (Imperial Quarter-Hour Clauses)'}
               </h4>
               <TiebanView data={report.tieban} locale={locale} />
+              <ProvenanceFooter card={cardById('E7')} locale={locale} />
             </div>
 
             <div id="school-8" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -763,6 +825,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 8. {locale === 'zh-TW' ? '袁天罡稱骨算命（農曆精準骨重與古本詩訣）' : 'Yuan Tiangang Bone Weight Divination'}
               </h4>
               <BoneWeightView data={report.boneWeight} locale={locale} />
+              <ProvenanceFooter card={cardById('E8')} locale={locale} />
             </div>
 
             <div id="school-9" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -770,6 +833,7 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 9. {locale === 'zh-TW' ? '風水八宅明鏡 ＋ 玄空流年九宮飛星盤' : 'Feng Shui BaZhai Ming Gua & Annual Xuan Kong Flying Stars'}
               </h4>
               <FengShuiView data={report.fengShui} locale={locale} />
+              <ProvenanceFooter card={cardById('E9')} locale={locale} />
             </div>
 
             <div id="school-10" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
@@ -777,74 +841,115 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
                 10. {locale === 'zh-TW' ? '麻衣神相：手相與面相交叉印證' : 'Palmistry & Physiognomy Cross-Reading'}
               </h4>
               <PalmistryFaceView data={report.palmistryFace} locale={locale} />
+              <ProvenanceFooter card={cardById('E10')} locale={locale} />
+            </div>
+
+            <div id="school-25" className="scroll-mt-24">
+              <SanShiUnitedView data={report.sanShiExtended} locale={locale} />
+              <ProvenanceFooter card={cardById('E11')} locale={locale} />
+            </div>
+
+            <div id="school-26" className="scroll-mt-24">
+              <HeluoMeihuaView data={report.heluoMeihua} locale={locale} />
+              <ProvenanceFooter card={cardById('E12')} locale={locale} />
+            </div>
+
+            <div id="school-27" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
+                  13. {locale === 'zh-TW' ? '老黃曆 × 個人本命・黃金擇日摘要' : 'Almanac × Natal Auspicious Dates'}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('dates')}
+                  className="rounded-lg border border-[#d4af63]/50 bg-[#d4af63]/15 px-3 py-1 text-xs font-bold text-[#f8e7bc] hover:bg-[#d4af63]/30"
+                >
+                  📅 {locale === 'zh-TW' ? '切換 7 大用途即時挑日子 →' : 'Open Interactive Date Picker →'}
+                </button>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-200">{report.auspiciousDates.summary[locale]}</p>
+              <ProvenanceFooter card={cardById('E13')} locale={locale} />
             </div>
           </div>
         )}
 
-        {/* WESTERN OCCULT & ASTROLOGY (8 SYSTEMS) */}
+        {/* WESTERN OCCULT & ASTROLOGY (9 SYSTEMS) */}
         {showWestern && (
           <div className="space-y-5">
             <h3 className="border-l-4 border-sky-400 pl-3 font-serif-celestial text-xl font-bold text-[#f8e7bc]">
-              {locale === 'zh-TW' ? '貳、西洋占星與神秘學八大門派' : 'II. Western Astrology & Occult (8 Schools)'}
+              {locale === 'zh-TW' ? '貳、西洋占星、深度推運與神秘學九大門派' : 'II. Western Astrology, Predictive & Occult (9 Schools)'}
             </h3>
 
             <div id="school-11" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                11. {locale === 'zh-TW' ? '西洋熱帶本命星盤與年度外行星行運' : 'Western Tropical Natal Wheel & Transits'}
+                14. {locale === 'zh-TW' ? '西洋熱帶本命星盤與年度外行星行運' : 'Western Tropical Natal Wheel & Transits'}
               </h4>
               <NatalWheel data={report.astrology} locale={locale} />
               <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
                 {report.astrology.summary[locale]}
               </p>
+              <ProvenanceFooter card={cardById('E14')} locale={locale} />
+            </div>
+
+            <div id="school-28" className="scroll-mt-24">
+              <WesternPredictiveView data={report.westernPredictive} locale={locale} />
+              <ProvenanceFooter card={cardById('E15')} locale={locale} />
             </div>
 
             <div id="school-12" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                12. {locale === 'zh-TW' ? '印度吠陀占星（Lahiri 恆星黃道・27 月宿・120 年 Vimshottari 大運）' : 'Vedic Jyotish (Sidereal, 27 Nakshatras & 120y Mahadasha)'}
+                16. {locale === 'zh-TW' ? '印度吠陀占星（Lahiri 恆星黃道・27 月宿・120 年 Vimshottari 大運）' : 'Vedic Jyotish (Sidereal, 27 Nakshatras & 120y Mahadasha)'}
               </h4>
               <VedicView data={report.vedic} locale={locale} />
+              <ProvenanceFooter card={cardById('E16')} locale={locale} />
             </div>
 
             <div id="school-13" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                13. {locale === 'zh-TW' ? '78 張韋特塔羅牌即時解讀' : '78-Card Rider-Waite Tarot Spread'}
+                17. {locale === 'zh-TW' ? '78 張韋特塔羅牌即時解讀' : '78-Card Rider-Waite Tarot Spread'}
               </h4>
               <TarotSpreadView data={report.tarot} locale={locale} />
+              <ProvenanceFooter card={cardById('E17')} locale={locale} />
             </div>
 
             <div id="school-14" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                14. {locale === 'zh-TW' ? '雷諾曼 36 牌五張大牌陣與串聯解碼' : 'Lenormand 36-Card Oracle (5-Card Grand Line)'}
+                18. {locale === 'zh-TW' ? '雷諾曼 36 牌五張大牌陣與串聯解碼' : 'Lenormand 36-Card Oracle (5-Card Grand Line)'}
               </h4>
               <LenormandView data={report.lenormand} locale={locale} />
+              <ProvenanceFooter card={cardById('E18')} locale={locale} />
             </div>
 
             <div id="school-15" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                15. {locale === 'zh-TW' ? '畢達哥拉斯生命靈數與九宮格連線' : 'Pythagorean Numerology & Birth Grid'}
+                19. {locale === 'zh-TW' ? '畢達哥拉斯生命靈數與九宮格連線' : 'Pythagorean Numerology & Birth Grid'}
               </h4>
               <NumerologyView data={report.numerology} locale={locale} />
+              <ProvenanceFooter card={cardById('E19')} locale={locale} />
             </div>
 
             <div id="school-16" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                16. {locale === 'zh-TW' ? '卡巴拉生命之樹（十質點 Sephiroth 與三柱能量平衡）' : 'Kabbalah Tree of Life (10 Sephiroth & 3 Pillars)'}
+                20. {locale === 'zh-TW' ? '卡巴拉生命之樹（十質點 Sephiroth 與三柱能量平衡）' : 'Kabbalah Tree of Life (10 Sephiroth & 3 Pillars)'}
               </h4>
               <KabbalahView data={report.kabbalah} locale={locale} />
+              <ProvenanceFooter card={cardById('E20')} locale={locale} />
             </div>
 
             <div id="school-17" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                17. {locale === 'zh-TW' ? '古北歐 24 盧恩符文（諾恩三女神陣）' : 'Elder Futhark 24 Runes (Norn Spread)'}
+                21. {locale === 'zh-TW' ? '古北歐 24 盧恩符文（諾恩三女神陣）' : 'Elder Futhark 24 Runes (Norn Spread)'}
               </h4>
               <RunesSpreadView data={report.runes} locale={locale} />
+              <ProvenanceFooter card={cardById('E21')} locale={locale} />
             </div>
 
             <div id="school-18" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                18. {locale === 'zh-TW' ? '占星骰子 AstroDice（行星 × 星座 × 宮位三維即時占卜）' : 'AstroDice 3D Oracle (Planet × Sign × House)'}
+                22. {locale === 'zh-TW' ? '占星骰子 AstroDice（行星 × 星座 × 宮位三維即時占卜）' : 'AstroDice 3D Oracle (Planet × Sign × House)'}
               </h4>
               <AstroDiceView data={report.astroDice} locale={locale} />
+              <ProvenanceFooter card={cardById('E22')} locale={locale} />
             </div>
           </div>
         )}
@@ -858,49 +963,57 @@ export function Dashboard({ report, input, locale, onEditInputs }: Props) {
 
             <div id="school-19" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                19. {locale === 'zh-TW' ? '人類圖（九大能量中心・通道・88° 太陽弧精算）' : 'Human Design BodyGraph (Exact 88° Solar Arc)'}
+                23. {locale === 'zh-TW' ? '人類圖（九大能量中心・通道・88° 太陽弧精算）' : 'Human Design BodyGraph (Exact 88° Solar Arc)'}
               </h4>
               <BodyGraph data={report.humanDesign} locale={locale} />
               <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
                 {report.humanDesign.summary[locale]}
               </p>
+              <ProvenanceFooter card={cardById('E23')} locale={locale} />
             </div>
 
             <div id="school-20" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                20. {locale === 'zh-TW' ? '基因天命黃金路徑（陰影 → 天賦 → 悉地）' : 'Gene Keys Golden Path (Shadow → Gift → Siddhi)'}
+                24. {locale === 'zh-TW' ? '基因天命黃金路徑（陰影 → 天賦 → 悉地）' : 'Gene Keys Golden Path (Shadow → Gift → Siddhi)'}
               </h4>
               <GeneKeysView data={report.geneKeys} locale={locale} />
+              <ProvenanceFooter card={cardById('E24')} locale={locale} />
             </div>
 
             <div id="school-21" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                21. {locale === 'zh-TW' ? '瑪雅十三月亮曆（星際印記・波符・五元神諭）' : 'Mayan 13-Moon Dreamspell Tzolk’in'}
+                25. {locale === 'zh-TW' ? '瑪雅十三月亮曆（星際印記・波符・五元神諭）' : 'Mayan 13-Moon Dreamspell Tzolk’in'}
               </h4>
               <MayanView data={report.mayan} locale={locale} />
+              <ProvenanceFooter card={cardById('E25')} locale={locale} />
             </div>
 
             <div id="school-22" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                22. {locale === 'zh-TW' ? '七大脈輪能量掃描圖譜與修復療癒處方' : '7-Chakra Energy Spine & Grounding Remedies'}
+                26. {locale === 'zh-TW' ? '七大脈輪能量掃描圖譜與修復療癒處方' : '7-Chakra Energy Spine & Grounding Remedies'}
               </h4>
               <ChakraView data={report.chakras} locale={locale} />
+              <ProvenanceFooter card={cardById('E26')} locale={locale} />
             </div>
 
             <div id="school-23" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                23. {locale === 'zh-TW' ? '九型人格 × 阿卡西靈魂契約檔案' : 'Enneagram 1–9 × Akashic Soul Blueprint'}
+                27. {locale === 'zh-TW' ? '九型人格 × 阿卡西靈魂契約檔案' : 'Enneagram 1–9 × Akashic Soul Blueprint'}
               </h4>
               <EnneagramAkashicView data={report.enneagramAkashic} locale={locale} />
+              <ProvenanceFooter card={cardById('E27')} locale={locale} />
             </div>
 
             <div id="school-24" className="glass-panel scroll-mt-24 rounded-2xl p-5 space-y-4">
               <h4 className="font-serif-celestial text-lg font-bold text-[#f0d593]">
-                24. {locale === 'zh-TW' ? '天使數字與高頻共時神諭指引' : 'Angel Numbers & High-Frequency Synchronicity Oracle'}
+                28. {locale === 'zh-TW' ? '天使數字與高頻共時神諭指引' : 'Angel Numbers & High-Frequency Synchronicity Oracle'}
               </h4>
               <AngelOracleView data={report.angelOracle} locale={locale} />
+              <ProvenanceFooter card={cardById('E28')} locale={locale} />
             </div>
           </div>
+        )}
+          </>
         )}
           </>
         )}

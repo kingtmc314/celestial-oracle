@@ -142,14 +142,14 @@ export function IntakeWizard({
         <h2 className="font-serif-celestial text-3xl font-bold tracking-wide sm:text-4xl">
           <span className="gold-text-gradient">
             {locale === 'zh-TW'
-              ? '二十四大全門派命理・終極宗師命書'
-              : '24-School Full-Lineage Master Metaphysics'}
+              ? '二十八大全門派・精算合參與黃金擇日'
+              : '28-School Full-Lineage Master Oracle & Date Selector'}
           </span>
         </h2>
         <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300">
           {locale === 'zh-TW'
-            ? '完整收錄中式 10 大派（八字、紫微三合飛星、易經、奇門、姓名、大六壬、鐵板神數、稱骨、八宅玄空風水、手面相）＋ 西洋 8 大派（熱帶占星、印度吠陀、塔羅、雷諾曼、靈數、卡巴拉、盧恩、占星骰）＋ 身心靈 6 大派（人類圖、基因天命、瑪雅、脈輪、九型阿卡西、天使數字）。全程本機零雲端。'
-            : 'All 24 lineages unified locally: 10 Eastern (BaZi, Zi Wei Flying Stars, I Ching, Qi Men, Nameology, Da Liu Ren, Tieban, Bone Weight, Feng Shui, Palmistry), 8 Western (Tropical, Vedic Jyotish, Tarot, Lenormand, Numerology, Kabbalah, Runes, AstroDice), and 6 Holistic (Human Design, Gene Keys, Mayan, Chakras, Enneagram/Akashic, Angel Oracle).'}
+            ? '全面整合中式 13 大派（八字、紫微三合飛星、易經、奇門、姓名、大六壬、鐵板、稱骨、八宅玄空、手面相、三式合一太乙金口、河洛梅花、老黃曆黃金擇日）＋ 西洋 9 大派（熱帶本命、太陽返照／小限／法達深度推運、印度吠陀、塔羅、雷諾曼、靈數、卡巴拉、盧恩、占星骰）＋ 身心靈 6 大派。缺項先追問、每盤附技法依據卡，100% 本機零雲端。'
+            : 'All 28 lineages unified locally with Pre-Chart Clarification Gate & Verifiable Provenance Cards: 13 Eastern (incl. San Shi United, Heluo/Meihua, Auspicious Date Selector), 9 Western (incl. Solar Return, Annual Profections & Firdaria), and 6 Holistic systems.'}
         </p>
       </div>
 
@@ -850,13 +850,29 @@ export function IntakeWizard({
                   <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-800 p-2.5 hover:border-[#d4af63]/40">
                     <input
                       type="radio"
+                      checked={value.houseSystem === 'alcabitius'}
+                      onChange={() => update({ houseSystem: 'alcabitius' })}
+                      className="mt-0.5 accent-[#d4af63]"
+                    />
+                    <span>
+                      <strong className="text-slate-100">
+                        {locale === 'zh-TW' ? 'Alcabitius 阿卡比特制（星闕／古典推運推薦）' : 'Alcabitius (Classical Medieval / Horosa Default)'}
+                      </strong>
+                      <span className="block text-[11px] text-slate-400">
+                        {locale === 'zh-TW' ? '依上升點赤道半弧三等分，古典推運與阿拉伯占星標準。' : 'Equatorial semi-arc trisection favored in classical predictive astrology.'}
+                      </span>
+                    </span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-800 p-2.5 hover:border-[#d4af63]/40">
+                    <input
+                      type="radio"
                       checked={value.houseSystem === 'wholeSign'}
                       onChange={() => update({ houseSystem: 'wholeSign' })}
                       className="mt-0.5 accent-[#d4af63]"
                     />
                     <span>
                       <strong className="text-slate-100">
-                        {locale === 'zh-TW' ? 'Whole Sign 整宮制（古典占星）' : 'Whole Sign (Hellenistic Classical)'}
+                        {locale === 'zh-TW' ? 'Whole Sign 整宮制（古希臘占星）' : 'Whole Sign (Hellenistic Classical)'}
                       </strong>
                       <span className="block text-[11px] text-slate-400">
                         {locale === 'zh-TW' ? '每宮對應完整 30° 星座，極高緯度亦穩健。' : 'One whole 30° sign per house; ideal at any latitude.'}
@@ -1444,8 +1460,136 @@ export function IntakeWizard({
           </div>
         )}
 
+        {/* Pre-Calculation Clarification Gate (缺什麼先追問你・排盤口徑預檢) */}
+        {(() => {
+          const missingItems: { stepTarget: 1 | 2 | 3 | 4; severity: 'warn' | 'info'; zh: string; en: string }[] = [];
+          let score = 100;
+          if (value.birthTimeUnknown) {
+            score -= 26;
+            missingItems.push({
+              stepTarget: 1,
+              severity: 'warn',
+              zh: '出生精確時辰未填（紫微、上升點、八字時柱、奇門將降級；建議補填或於結果頁使用「生時校正表」）',
+              en: 'Exact birth time omitted (Zi Wei, Ascendant, BaZi Hour & Qi Men degraded—fill Step 1 or use Rectification Table)',
+            });
+          }
+          if (!value.chineseName?.trim()) {
+            score -= 8;
+            missingItems.push({
+              stepTarget: 2,
+              severity: 'info',
+              zh: '繁體中文姓名未填（康熙五格姓名學將自動標記「跳過」，不強行臆測）',
+              en: 'Chinese name empty (Kangxi Nameology will honestly mark as Skipped)',
+            });
+          }
+          if (!value.englishName?.trim()) {
+            score -= 6;
+            missingItems.push({
+              stepTarget: 2,
+              severity: 'info',
+              zh: '英文全名未填（靈數表現數／靈魂渴望數暫以主命數取代）',
+              en: 'English name empty (Numerology Expression/Soul Urge optional)',
+            });
+          }
+          if (!value.userQuestion?.trim()) {
+            score -= 4;
+            missingItems.push({
+              stepTarget: 3,
+              severity: 'info',
+              zh: '未輸入具體單一問題（將輸出「年度全盤綜合」；輸入具體問題可啟動「先直答」專斷）',
+              en: 'No custom question entered (runs comprehensive annual reading; add a question for Direct Verdict mode)',
+            });
+          }
+          if (!value.currentReality?.careerPulse && !value.currentReality?.personalityMood) {
+            score -= 4;
+            missingItems.push({
+              stepTarget: 4,
+              severity: 'info',
+              zh: '尚未勾選「現行五維狀態」（補填後可開啟先天命盤 vs 現實偏離處方）',
+              en: 'Current 5-Dimension Reality not checked (fill Step 4 to unlock Natal-vs-Reality Prescription)',
+            });
+          }
+          const houseLabel =
+            value.houseSystem === 'alcabitius'
+              ? 'Alcabitius 古典制'
+              : value.houseSystem === 'wholeSign'
+              ? 'Whole Sign 整宮制'
+              : 'Placidus 分宮制';
+          const ziLabel = value.ziHourRule === 'split' ? '晚子時分日 (00:00換日)' : '過子時換日 (23:00換日)';
+
+          return (
+            <div className="mt-6 rounded-xl border border-[#d4af63]/35 bg-slate-950/85 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-[#f8e7bc]">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {locale === 'zh-TW'
+                      ? '起盤前澄清閘門・缺項核對與口徑確認（絕不瞎猜補數）'
+                      : 'Pre-Chart Clarification Gate · Missing Facts & Rule Check'}
+                  </span>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono-astro text-[11px] font-bold ${
+                    score >= 88
+                      ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                      : 'border border-amber-400/40 bg-amber-500/15 text-amber-200'
+                  }`}
+                >
+                  {locale === 'zh-TW' ? `資料完整度 ${score}%` : `Completeness ${score}%`}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                <span className="rounded bg-slate-900 px-2 py-0.5">
+                  {locale === 'zh-TW' ? `口徑：${ziLabel}` : `Zi Rule: ${value.ziHourRule}`}
+                </span>
+                <span className="rounded bg-slate-900 px-2 py-0.5">
+                  {locale === 'zh-TW' ? `宮制：${houseLabel}` : `Houses: ${value.houseSystem}`}
+                </span>
+                <span className="rounded bg-slate-900 px-2 py-0.5">
+                  {locale === 'zh-TW' ? '黃道：回歸＋恒星Lahiri雙軌' : 'Zodiac: Tropical + Sidereal'}
+                </span>
+                <span className="rounded bg-slate-900 px-2 py-0.5">
+                  {locale === 'zh-TW' ? `地點：${value.city.nameZh} (${value.city.timezone})` : `Place: ${value.city.nameEn}`}
+                </span>
+              </div>
+
+              {missingItems.length > 0 ? (
+                <div className="mt-3 space-y-1.5">
+                  {missingItems.map((m, i) => (
+                    <div
+                      key={i}
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                        m.severity === 'warn'
+                          ? 'border-amber-500/45 bg-amber-950/30 text-amber-200'
+                          : 'border-slate-800 bg-slate-900/70 text-slate-300'
+                      }`}
+                    >
+                      <span>
+                        {m.severity === 'warn' ? '⚠ ' : '• '}
+                        {locale === 'zh-TW' ? m.zh : m.en}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setStep(m.stepTarget)}
+                        className="shrink-0 rounded border border-[#d4af63]/45 bg-[#d4af63]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#f0d593] hover:bg-[#d4af63]/20"
+                      >
+                        {locale === 'zh-TW' ? `前往補填 (Step ${m.stepTarget})` : `Fill Step ${m.stepTarget}`}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-2.5 rounded-lg border border-emerald-500/35 bg-emerald-950/25 px-3 py-1.5 text-[11px] text-emerald-200">
+                  ✓ {locale === 'zh-TW' ? '所有關鍵事實與個人脈絡皆已補齊，28 大全門派將以 100% 滿血精度演算！' : 'All key facts & context provided — ready for 100% full-precision 28-school calculation!'}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Wizard Footer Navigation */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-5">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-5">
           {step > 1 ? (
             <button
               type="button"
@@ -1492,8 +1636,8 @@ export function IntakeWizard({
                 <Sparkles className="h-4 w-4" />
                 {isCalculating
                   ? locale === 'zh-TW'
-                    ? '精密演算中...'
-                    : 'Computing 12 Engines...'
+                    ? '28 大門派精密演算中...'
+                    : 'Computing 28 Engines...'
                   : UI_STRINGS.calculateBtn[locale]}
               </button>
             )}

@@ -58,7 +58,7 @@ export function ExportStudio({ report, input, locale, summaryCardRef, fullReport
   const handleDownloadProfileJson = () => {
     const payload = JSON.stringify(
       {
-        version: '24-school-v1',
+        version: '28-school-v2',
         privacyNotice: '100% local zero-cloud transfer file. Never uploaded to any server.',
         celestialOracleProfile: input,
       },
@@ -184,7 +184,7 @@ export function ExportStudio({ report, input, locale, summaryCardRef, fullReport
       const subject =
         locale === 'zh-TW'
           ? `天機全維度命理合參命書 (${report.inputEcho.birthDate})`
-          : `Celestial Oracle 24-School Master Dossier (${report.inputEcho.birthDate})`;
+          : `Celestial Oracle 28-School Master Dossier (${report.inputEcho.birthDate})`;
       const filename = shareFormat === 'jpg' ? jpgFilename : pdfFilename;
 
       // If local SMTP is configured in .env.local and user entered an email, dispatch directly from RAM

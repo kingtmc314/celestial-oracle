@@ -3,6 +3,7 @@ import {
   AngelOracleResult,
   AstroDiceResult,
   AstrologyResult,
+  AuspiciousDatesResult,
   BaZiResult,
   BilingualText,
   BoneWeightResult,
@@ -13,9 +14,14 @@ import {
   CurrentRealityInput,
   CurrentStateDiagnosis,
   DaLiuRenResult,
+  DirectQuestionVerdict,
   EnneagramAkashicResult,
   FengShuiResult,
+  FocusArea,
+  FourQuadrantStrategy,
   GeneKeysResult,
+  HeCanDivergenceItem,
+  HeluoMeihuaResult,
   HumanDesignResult,
   IChingResult,
   KabbalahResult,
@@ -32,12 +38,14 @@ import {
   QiMenResult,
   QuarterlyStrategy,
   RunesResult,
+  SanShiExtendedResult,
   SchoolIndexItem,
   SynastryResult,
   TarotResult,
   TiebanResult,
   TriPillarRollupRow,
   VedicResult,
+  WesternPredictiveResult,
   ZiWeiPalace,
   ZiWeiPalaceDeepNote,
   ZiWeiResult,
@@ -1040,6 +1048,8 @@ export function buildCurrentStateDiagnosis(
 // 10. Grand Unified 24-School Master Executive Digest (終極歸納總結引擎)
 export function buildMasterDigest(params: {
   targetYear: number;
+  focusArea: FocusArea;
+  userQuestion?: string;
   bazi: BaZiResult;
   ziwei: ZiWeiResult;
   iching: IChingResult;
@@ -1050,7 +1060,11 @@ export function buildMasterDigest(params: {
   boneWeight: BoneWeightResult;
   fengShui: FengShuiResult;
   palmistryFace: PalmistryFaceResult;
+  sanShiExtended: SanShiExtendedResult;
+  heluoMeihua: HeluoMeihuaResult;
+  auspiciousDates: AuspiciousDatesResult;
   astrology: AstrologyResult;
+  westernPredictive: WesternPredictiveResult;
   vedic: VedicResult;
   tarot: TarotResult;
   lenormand: LenormandResult;
@@ -1070,6 +1084,8 @@ export function buildMasterDigest(params: {
 }): MasterDigest {
   const {
     targetYear,
+    focusArea,
+    userQuestion,
     bazi,
     ziwei,
     iching,
@@ -1080,7 +1096,11 @@ export function buildMasterDigest(params: {
     boneWeight,
     fengShui,
     palmistryFace,
+    sanShiExtended,
+    heluoMeihua,
+    auspiciousDates,
     astrology,
+    westernPredictive,
     vedic,
     tarot,
     lenormand,
@@ -1096,6 +1116,7 @@ export function buildMasterDigest(params: {
     angelOracle,
     monthlyForecast,
     currentStateDiagnosis,
+    overallResonanceScore,
   } = params;
 
   const favZh = bazi.favorableElements.map((e) => EL_ZH[e]).join('、');
@@ -1111,26 +1132,102 @@ export function buildMasterDigest(params: {
   const soulStarZh = soulP.majorStars.map((s) => s.nameZh).join('、') || '空宮借對宮';
   const curDasha = vedic.dashas.find((d) => d.isCurrent) || vedic.dashas[0];
   const star9Dir = fengShui.flyingStarsGrid.find((x) => x.starNum === 9)?.direction['zh-TW'] || '吉方';
+  const topDate = auspiciousDates.topDates[0];
+
+  // 0. Direct Question Verdict First (先直答，再依據與邊界)
+  const tarotAvg = tarot.cards.reduce((a, c) => a + c.energyScore, 0) / Math.max(1, tarot.cards.length);
+  const meihuaFavorable =
+    heluoMeihua.meihua.tiYongRelation['zh-TW'].includes('吉') ||
+    heluoMeihua.meihua.tiYongRelation['zh-TW'].includes('比和');
+  const meihuaCaution = heluoMeihua.meihua.tiYongRelation['zh-TW'].includes('警戒');
+  const firdariaExpanding =
+    westernPredictive.firdaria.majorLord.en.includes('Jupiter') ||
+    westernPredictive.firdaria.majorLord.en.includes('Sun') ||
+    westernPredictive.firdaria.majorLord.en.includes('Venus');
+  const firdariaTempering =
+    westernPredictive.firdaria.majorLord.en.includes('Saturn') ||
+    westernPredictive.firdaria.majorLord.en.includes('South Node');
+
+  const signalSum =
+    (iching.primary.fortuneTone === 'auspicious' ? 2 : iching.primary.fortuneTone === 'cautious' ? -1 : 1) +
+    (meihuaFavorable ? 2 : meihuaCaution ? -2 : 0) +
+    (tarotAvg >= 0.4 ? 2 : tarotAvg <= -0.3 ? -1 : 0) +
+    (sanShiExtended.sanShiUnited.harmonyScore >= 82 ? 2 : 0) +
+    (firdariaExpanding ? 1 : firdariaTempering ? -1 : 0);
+
+  const stance: DirectQuestionVerdict['stance'] =
+    signalSum >= 5
+      ? 'strong_go'
+      : signalSum >= 2
+      ? 'strategic_go'
+      : signalSum >= 0
+      ? 'cautious_wait'
+      : 'pivot_needed';
+
+  const stanceLabelMap: Record<DirectQuestionVerdict['stance'], BilingualText> = {
+    strong_go: { 'zh-TW': '高勝率順勢進擊（Strong Go）', en: 'High-Confidence Green Light (Strong Go)' },
+    strategic_go: { 'zh-TW': '擇時精準推進（Strategic Go）', en: 'Targeted Strategic Advance (Strategic Go)' },
+    cautious_wait: { 'zh-TW': '先守後攻・補齊籌碼（Cautious Wait）', en: 'Consolidate & Wait for Cleaner Window' },
+    pivot_needed: { 'zh-TW': '調換打法・先避鋒芒（Pivot Recommended）', en: 'Refine Terms / Pivot Strategy First' },
+  };
+
+  const focusNameMap: Record<FocusArea, BilingualText> = {
+    overall: { 'zh-TW': `${targetYear} 整體命運與關鍵躍遷`, en: `${targetYear} Overall Life Trajectory` },
+    career: { 'zh-TW': `${targetYear} 事業突破與職涯晉升`, en: `${targetYear} Career & Leadership` },
+    wealth: { 'zh-TW': `${targetYear} 財富顯化與投資理財`, en: `${targetYear} Wealth & Assets` },
+    love: { 'zh-TW': `${targetYear} 感情姻緣與核心關係`, en: `${targetYear} Love & Partnerships` },
+    health: { 'zh-TW': `${targetYear} 身心健康與能量修復`, en: `${targetYear} Health & Vitality` },
+    decision: { 'zh-TW': '當下重大抉擇成敗研判', en: 'Critical Decision Go / No-Go Verdict' },
+    annual: { 'zh-TW': `${targetYear} 全年流年攻守佈局`, en: `${targetYear} Annual Strategic Blueprint` },
+  };
+
+  const hasCustomQuestion = Boolean(userQuestion?.trim());
+  const questionLabel: BilingualText = hasCustomQuestion
+    ? { 'zh-TW': `所問直斷：「${userQuestion!.trim()}」`, en: `Direct Oracle Verdict: "${userQuestion!.trim()}"` }
+    : focusNameMap[focusArea];
+
+  const directAnswer: DirectQuestionVerdict = {
+    hasCustomQuestion,
+    questionLabel,
+    stance,
+    stanceLabel: stanceLabelMap[stance],
+    confidencePct: Math.min(96, Math.max(70, overallResonanceScore)),
+    directAnswer:
+      stance === 'strong_go' || stance === 'strategic_go'
+        ? {
+            'zh-TW': `直接結論：大勢可行且具明顯突破口。三式合一共振 ${sanShiExtended.sanShiUnited.harmonyScore}%（太乙落${sanShiExtended.taiyi.palaceName['zh-TW'].split('（')[0]}）、西洋小限開啟第 ${westernPredictive.profection.profectedHouse} 宮（主星${westernPredictive.profection.timeLord['zh-TW']}），配合梅花「${heluoMeihua.meihua.tiYongRelation['zh-TW']}」與易經「${iching.primary.nameZh}」，建議抓緊黃金窗口主動推進，切莫猶豫錯失主場。`,
+            en: `Direct Answer: Favorable to proceed strategically. San Shi United (${sanShiExtended.sanShiUnited.harmonyScore}%), House ${westernPredictive.profection.profectedHouse} Annual Profection (${westernPredictive.profection.timeLord.en}), Meihua (${heluoMeihua.meihua.tiYongRelation.en}), and I Ching (${iching.primary.nameEn}) support decisive execution during peak windows.`,
+          }
+        : {
+            'zh-TW': `直接結論：先調校方案再出手，切忌情緒硬推。雖然本命格局（${bazi.geJu.name['zh-TW'].split('（')[0]}）底氣充足，但即時觸機見「${heluoMeihua.meihua.tiYongRelation['zh-TW']}」且西洋法達行${westernPredictive.firdaria.majorLord['zh-TW']}限提醒須控風險；建議先補強條款、避開低谷月，待 ${peakMonths[0]?.monthLabel['zh-TW']} 或首選吉日（${topDate?.dateStr}）再正式拍板。`,
+            en: `Direct Answer: Refine terms before committing full capital. Your natal structure is solid, yet tactical timing (${heluoMeihua.meihua.tiYongRelation.en}) and ${westernPredictive.firdaria.majorLord.en} Firdaria call for sharper risk controls until ${peakMonths[0]?.monthLabel.en} or Golden Date ${topDate?.dateStr}.`,
+          },
+    bestWindow: {
+      'zh-TW': `近期首選吉日：${topDate?.dateStr}（${topDate?.dayGanZhi}・${topDate?.zhiXing}日・${topDate?.score}分）｜年度高峰月：${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')}`,
+      en: `Next Golden Date: ${topDate?.dateStr} (${topDate?.score}/100) | Peak Months: ${peakMonths.map((m) => m.monthLabel.en).join(', ')}`,
+    },
+    citations: ['E1', 'E2', 'E3', 'E11', 'E12', 'E13', 'E15', 'E17'],
+  };
 
   // 1. One-Sentence Master Verdict
   const oneSentenceVerdict: BilingualText = {
-    'zh-TW': `一句話定乾坤：你是天生自帶「${bazi.geJu.name['zh-TW'].split('（')[0]} × ${sun.sign['zh-TW']} × ${humanDesign.type['zh-TW'].split(' ')[0]}」格局的「${enneagramAkashic.akashicArchetype['zh-TW'].replace('阿卡西', '')}」；${targetYear} 年贏面最大的策略是「少消耗、重聚焦」，鎖定「${favZh}」賽道並在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 重手發力。`,
-    en: `One-Line Verdict: You carry the ${bazi.geJu.name.en} × ${sun.sign.en} Sun × ${humanDesign.typeCode} blueprint (${enneagramAkashic.akashicArchetype.en}); your highest-ROI ${targetYear} play is focused leverage in ${bazi.favorableElements.join('/')} arenas during ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
+    'zh-TW': `一句話定乾坤：你是天生自帶「${bazi.geJu.name['zh-TW'].split('（')[0]} × ${sun.sign['zh-TW']} × ${humanDesign.type['zh-TW'].split(' ')[0]}」格局的「${enneagramAkashic.akashicArchetype['zh-TW'].replace('阿卡西', '')}」；${targetYear} 年在西洋小限第 ${westernPredictive.profection.profectedHouse} 宮（${westernPredictive.profection.timeLord['zh-TW']}領銜）與三式合一加持下，贏面最大的打法是聚焦「${favZh}」賽道並在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 重手發力。`,
+    en: `One-Line Verdict: You carry the ${bazi.geJu.name.en} × ${sun.sign.en} Sun × ${humanDesign.typeCode} blueprint; with House ${westernPredictive.profection.profectedHouse} Profection (${westernPredictive.profection.timeLord.en}) and San Shi alignment, focus on ${bazi.favorableElements.join('/')} arenas during ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
   };
 
-  // 2. 3 Golden DOs & 3 Strict DON'Ts (tailored to Current Reality if provided!)
+  // 2. 3 Golden DOs & 3 Strict DON'Ts
   const lowestCurrent = currentStateDiagnosis.provided
     ? [...currentStateDiagnosis.dimensions].sort((a, b) => a.alignmentScore - b.alignmentScore)[0]
     : undefined;
 
   const threeDos: BilingualText[] = [
     {
-      'zh-TW': `【必做 1 · 順勢決策】重大事業與投資決定一律套用人類圖「${humanDesign.authority['zh-TW'].split('（')[0]}」，並把簽約、發布或談判集中在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 黃金高峰月。`,
-      en: `[DO #1 · Timed Decisions] Filter major calls via ${humanDesign.authority.en.split('(')[0].trim()} and concentrate launches/deals inside ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
+      'zh-TW': `【必做 1 · 擇時鎖定主戰場】重大簽約與啟動優先選在 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 或近期黃金吉日（${topDate?.dateStr} ${topDate?.bestHours[0] || ''}），並套用人類圖「${humanDesign.authority['zh-TW'].split('（')[0]}」拍板。`,
+      en: `[DO #1 · Golden Timing] Schedule key launches on ${topDate?.dateStr} or in ${peakMonths.map((m) => m.monthLabel.en).join(', ')}, filtered via ${humanDesign.authority.en.split('(')[0].trim()}.`,
     },
     {
-      'zh-TW': `【必做 2 · 選對賽道與吉方】將 70% 精力聚焦於「${bazi.suitableIndustries[0]['zh-TW']}」及基因天賦「${geneKeys.spheres[0].gift['zh-TW']}」，居家／辦公多啟用八宅「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}（生氣位）」與 ${targetYear} 九紫當旺「${star9Dir}」。`,
-      en: `[DO #2 · High-ROI Arena] Concentrate 70% effort on ${bazi.suitableIndustries[0].en} & Gene Key Gift (${geneKeys.spheres[0].gift.en}); activate BaZhai ${fengShui.auspiciousDirections[0]?.direction.en}.`,
+      'zh-TW': `【必做 2 · 吃透流年主宮與吉方】緊扣西洋小限第 ${westernPredictive.profection.profectedHouse} 宮與太陽返照第 ${westernPredictive.solarReturn.sunHouse} 宮議題，聚焦「${bazi.suitableIndustries[0]['zh-TW']}」，借重八宅「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」與奇門「${qimen.bestDirection['zh-TW'].split('（')[0]}」。`,
+      en: `[DO #2 · Align Annual Arena] Leverage House ${westernPredictive.profection.profectedHouse} Profection & Solar Return H${westernPredictive.solarReturn.sunHouse} themes in ${bazi.suitableIndustries[0].en}.`,
     },
     lowestCurrent
       ? {
@@ -1145,12 +1242,12 @@ export function buildMasterDigest(params: {
 
   const threeDonts: BilingualText[] = [
     {
-      'zh-TW': `【忌做 1 · 忌逆勢硬扛】在 ${cautionMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 警戒月及奇門警示方「${qimen.cautionDirection['zh-TW'].split('（')[0]}」，切忌衝動加槓桿、情緒離職或未審核條款就倉促簽約。`,
-      en: `[DON'T #1 · No Forced Bets] Avoid high-leverage gambles or hasty contracts during ${cautionMonths.map((m) => m.monthLabel.en).join(' & ')}.`,
+      'zh-TW': `【忌做 1 · 忌逆勢硬扛與犯沖日】在 ${cautionMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 警戒月、奇門警示方「${qimen.cautionDirection['zh-TW'].split('（')[0]}」及黃曆沖本命日（如 ${auspiciousDates.avoidDates[0]?.dateStr || '歲破日'}），切忌倉促簽約或加槓桿。`,
+      en: `[DON'T #1 · Avoid Clash Days & Troughs] Skip risky bets during ${cautionMonths.map((m) => m.monthLabel.en).join(' & ')} or natal clash day ${auspiciousDates.avoidDates[0]?.dateStr || ''}.`,
     },
     {
       'zh-TW': `【忌做 2 · 忌落入陰影與非自己】當感覺到「${humanDesign.notSelfTheme['zh-TW'].split(' ')[0]}」或基因陰影「${geneKeys.spheres[0].shadow['zh-TW']}」浮現時，立刻暫停——這代表你正在為滿足別人期待而做錯配的事。`,
-      en: `[DON'T #2 · Refuse Conditioning] Pause immediately whenever ${humanDesign.notSelfTheme.en} or Shadow (${geneKeys.spheres[0].shadow.en}) spikes—you are forcing out of alignment.`,
+      en: `[DON'T #2 · Refuse Conditioning] Pause immediately whenever ${humanDesign.notSelfTheme.en} or Shadow (${geneKeys.spheres[0].shadow.en}) spikes.`,
     },
     {
       'zh-TW': `【忌做 3 · 忌短線焦慮破財】切勿因珍珠陰影「${pearlKey.shadow['zh-TW']}」跟風追高或替人情作保；先守住 60% 穩健核心資產與健康睡眠，財運反而自然倍增。`,
@@ -1158,15 +1255,213 @@ export function buildMasterDigest(params: {
     },
   ];
 
-  // 3. 6-Theme East(10) × West(8) × Holistic(6) Tri-Pillar Consensus Rollup
+  // 2.5 Four-Quadrant Consulting Strategy (機會 / 風險 / 時機 / 行動 — with [E#] citations)
+  const fourQuadrants: FourQuadrantStrategy = {
+    opportunities: [
+      {
+        text: {
+          'zh-TW': `主舞台放大：西洋小限激活「${westernPredictive.profection.houseTheme['zh-TW']}」，木星本命第 ${jupiter.house} 宮與紫微化祿「${lu?.palace['zh-TW'] || '財官位'}」同步打開資源口。`,
+          en: `Primary Upside: Annual Profection opens ${westernPredictive.profection.houseTheme.en}, reinforced by Jupiter H${jupiter.house} and Zi Wei Hua Lu.`,
+        },
+        citations: ['E2', 'E14', 'E15'],
+      },
+      {
+        text: {
+          'zh-TW': `三式天時地利：太乙落${sanShiExtended.taiyi.palaceName['zh-TW']}，配合奇門最佳方位「${qimen.bestDirection['zh-TW'].split('（')[0]}」與金口貴神「${sanShiExtended.jinkou.guiShen['zh-TW']}」，利於主動結盟與拿下高價值訂單。`,
+          en: `Macro Tailwind: Taiyi (${sanShiExtended.taiyi.palaceName.en}) + Qi Men (${qimen.bestDirection.en}) + Jinkou (${sanShiExtended.jinkou.guiShen.en}) favor alliances.`,
+        },
+        citations: ['E4', 'E6', 'E11'],
+      },
+    ],
+    risks: [
+      {
+        text: {
+          'zh-TW': `法達與行運提醒：波斯法達行【${westernPredictive.firdaria.majorLord['zh-TW']} × ${westernPredictive.firdaria.subLord['zh-TW']}】限，${westernPredictive.solarArcAndTransits.activeTransits[0]?.interpretation['zh-TW'] || '切忌過度分散戰線。'}`,
+          en: `Firdaria & Transit Guardrail: ${westernPredictive.firdaria.majorLord.en}/${westernPredictive.firdaria.subLord.en} period — ${westernPredictive.solarArcAndTransits.activeTransits[0]?.interpretation.en || 'avoid overextension.'}`,
+        },
+        citations: ['E15', 'E16'],
+      },
+      {
+        text: {
+          'zh-TW': `身心與情緒盲點：人類圖 ${humanDesign.openCenters.length} 個開放中心易吸收外界焦慮，留意「${chakras.needsCareChakra['zh-TW']}」失衡與流月低谷（${cautionMonths.map((m) => m.monthLabel['zh-TW']).join('、')}）誤判。`,
+          en: `Energetic Blind Spot: ${humanDesign.openCenters.length} open HD center(s) absorb outside pressure—guard ${chakras.needsCareChakra.en} during ${cautionMonths.map((m) => m.monthLabel.en).join(' & ')}.`,
+        },
+        citations: ['E1', 'E23', 'E26'],
+      },
+    ],
+    timingWindows: [
+      {
+        text: {
+          'zh-TW': `近期黃金吉日首選：${topDate?.dateStr}（${topDate?.lunarDateZh}・${topDate?.dayGanZhi}・${topDate?.zhiXing}日・${topDate?.score}分），黃金吉時 ${topDate?.bestHours.slice(0, 2).join('、')}。`,
+          en: `Immediate Golden Date: ${topDate?.dateStr} (${topDate?.dayGanZhi}, ${topDate?.score}/100), prime hours ${topDate?.bestHours.slice(0, 2).join(', ')}.`,
+        },
+        citations: ['E13'],
+      },
+      {
+        text: {
+          'zh-TW': `${targetYear} 年度衝刺高峰月：${peakMonths.map((m) => `${m.monthLabel['zh-TW']}(${m.score}分)`).join('、')}；太陽返照重啟點：${westernPredictive.solarReturn.exactLocalDisplay.slice(0, 16)}。`,
+          en: `${targetYear} Peak Months: ${peakMonths.map((m) => `${m.monthLabel.en}(${m.score})`).join(', ')} | Solar Return reset: ${westernPredictive.solarReturn.exactLocalDisplay.slice(0, 16)}.`,
+        },
+        citations: ['E1', 'E15', 'E19'],
+      },
+    ],
+    actionDirectives: [
+      {
+        text: {
+          'zh-TW': `戰略落地：${sanShiExtended.sanShiUnited.strategicDirective['zh-TW']}`,
+          en: `Execution Playbook: ${sanShiExtended.sanShiUnited.strategicDirective.en}`,
+        },
+        citations: ['E11', 'E12'],
+      },
+      {
+        text: {
+          'zh-TW': `心法錨點：活出基因天賦「${geneKeys.spheres[0].gift['zh-TW']}」與瑪雅 Kin ${mayan.kin}「${mayan.seal.keyword['zh-TW']}」，並於「黃金擇日」分頁為每次重大行動挑選零沖犯吉日。`,
+          en: `Mindset Anchor: Embody Gene Key Gift (${geneKeys.spheres[0].gift.en}) & Kin ${mayan.kin}, using the Auspicious Date tab before signing or launching.`,
+        },
+        citations: ['E13', 'E24', 'E25'],
+      },
+    ],
+  };
+
+  // 2.6 Independent Convergences vs Honest Divergences (合參鐵律：共識與分歧分開揭露，絕不偷偷平均！)
+  const convergences: MasterDigest['convergences'] = [
+    {
+      text: {
+        'zh-TW': `【本命天賦強共識】八字「${bazi.geJu.name['zh-TW'].split('（')[0]}」[E1]、紫微命宮「${soulStarZh}」[E2]、西洋太陽「${sun.sign['zh-TW']}」[E14] 與人類圖「${humanDesign.type['zh-TW'].split(' ')[0]} ${humanDesign.profile}」[E23] 獨立同指：您具備高度不可替代的專業原型與個人品牌潛力。`,
+        en: `[Core Archetype Consensus] BaZi [E1], Zi Wei [E2], Tropical Sun [E14], and Human Design [E23] independently verify a distinct, high-leverage specialist blueprint.`,
+      },
+      citations: ['E1', 'E2', 'E14', 'E23'],
+    },
+    {
+      text: {
+        'zh-TW': `【流年時空交匯】西洋小限第 ${westernPredictive.profection.profectedHouse} 宮（主星${westernPredictive.profection.timeLord['zh-TW']}）[E15]、流年數 ${numerology.personalYear} [E19] 與八字流月高峰（${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')}）[E1] 共同框出今年最值得押注的黃金發力窗。`,
+        en: `[Annual Timing Lock] House ${westernPredictive.profection.profectedHouse} Profection [E15], Personal Year ${numerology.personalYear} [E19], and BaZi Peak Months [E1] align on your prime execution windows.`,
+      },
+      citations: ['E1', 'E15', 'E19'],
+    },
+    {
+      text: {
+        'zh-TW': `【三式×河洛空間動能】太乙第 ${sanShiExtended.taiyi.bureauNumber} 局 [E11]、奇門「${qimen.bestDirection['zh-TW'].split('（')[0]}」[E4] 與八宅生氣「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」[E9] 同調指向高勝率行動方向。`,
+        en: `[Directional Synergy] Taiyi Bureau #${sanShiExtended.taiyi.bureauNumber} [E11], Qi Men [E4], and BaZhai Sheng Qi [E9] converge on aligned directional leverage.`,
+      },
+      citations: ['E4', 'E9', 'E11'],
+    },
+  ];
+
+  const divergences: HeCanDivergenceItem[] = [];
+
+  // Divergence Check 1: Macro expansion vs Tactical caution (or vice-versa)
+  if (meihuaCaution || tarotAvg < 0) {
+    divergences.push({
+      topic: { 'zh-TW': '長線大運進取 vs 短線觸機偏謹慎', en: 'Long-Term Growth vs. Short-Term Tactical Caution' },
+      sideA: {
+        school: { 'zh-TW': '八字／三式合一宏觀盤', en: 'BaZi & San Shi Macro' },
+        citeId: 'E11',
+        stance: {
+          'zh-TW': `中長期格局具擴張潛力（三式共振 ${sanShiExtended.sanShiUnited.harmonyScore}%、高峰月達 ${peakMonths[0]?.score} 分）。`,
+          en: `Medium-term trajectory favors expansion (San Shi ${sanShiExtended.sanShiUnited.harmonyScore}%, peak month ${peakMonths[0]?.score}).`,
+        },
+      },
+      sideB: {
+        school: { 'zh-TW': '梅花易數／塔羅即時占卜', en: 'Meihua & Tarot Tactical' },
+        citeId: meihuaCaution ? 'E12' : 'E17',
+        stance: {
+          'zh-TW': `即時占象提示「${meihuaCaution ? heluoMeihua.meihua.tiYongRelation['zh-TW'] : tarot.overallEnergy['zh-TW']}」，當下直接硬衝易遇條款阻力。`,
+          en: `Immediate oracle flags caution (${meihuaCaution ? heluoMeihua.meihua.tiYongRelation.en : tarot.overallEnergy.en})—forcing now invites friction.`,
+        },
+      },
+      resolutionAdvice: {
+        'zh-TW': '【不平均取捨法】長線方向看對（保留戰略目標），但短線 2–4 週先以梅花／塔羅為準「慢簽細審」，等進入黃金吉日（E13）再出手！',
+        en: '[Resolution — Never Average] Keep the long-term goal, yet honor the short-term tactical brake for 2–4 weeks until your next Golden Date [E13].',
+      },
+    });
+  } else if (firdariaTempering || westernPredictive.solarArcAndTransits.activeTransits.some((t) => t.tone === 'challenge')) {
+    divergences.push({
+      topic: { 'zh-TW': '即時占卜順風 vs 西洋推運土星／行運壓力', en: 'Optimistic Oracles vs. Western Structural Pressure' },
+      sideA: {
+        school: { 'zh-TW': '梅花易數／易經即時卦', en: 'Meihua & I Ching' },
+        citeId: 'E12',
+        stance: {
+          'zh-TW': `即時卦象呈「${heluoMeihua.meihua.tiYongRelation['zh-TW']}」與「${iching.primary.nameZh}」，主短線推事順手、容易看到初步成果。`,
+          en: `Live divination reads ${heluoMeihua.meihua.tiYongRelation.en} & ${iching.primary.nameEn}—smooth short-term traction.`,
+        },
+      },
+      sideB: {
+        school: { 'zh-TW': '西洋深度推運（法達／外行星過境）', en: 'Western Predictive (Firdaria/Transits)' },
+        citeId: 'E15',
+        stance: {
+          'zh-TW': `法達行【${westernPredictive.firdaria.majorLord['zh-TW']}】或行運見考驗相位，代表制度合規與長期承壓度將被檢驗。`,
+          en: `${westernPredictive.firdaria.majorLord.en} Firdaria or hard outer transit stress-tests long-term durability and compliance.`,
+        },
+      },
+      resolutionAdvice: {
+        'zh-TW': '【不平均取捨法】短線可大膽搶佔先機，但所有合作與資產配置必須按西洋推運標準「白紙黑字、留足現金緩衝」，切勿樂極忘險。',
+        en: '[Resolution — Never Average] Seize near-term momentum, while building airtight contracts and cash buffers to pass the Western structural test.',
+      },
+    });
+  }
+
+  // Divergence Check 2: Tropical vs Sidereal Vedic zodiac perspective (always educational & transparent!)
+  if (sun.sign['zh-TW'] !== vedic.siderealSun.sign['zh-TW'].split(' ')[0]) {
+    divergences.push({
+      topic: { 'zh-TW': '西洋回歸黃道 vs 印度吠陀恒星黃道（約 24° 歲差視角）', en: 'Tropical Western vs. Sidereal Vedic Zodiac (~24° Ayanamsa)' },
+      sideA: {
+        school: { 'zh-TW': '西洋熱帶占星（季節心理原型）', en: 'Tropical Astrology (Psychological)' },
+        citeId: 'E14',
+        stance: {
+          'zh-TW': `太陽落「${sun.sign['zh-TW']}」、月亮落「${moon.sign['zh-TW']}」，著重現代心理動機、外在表現與自我實現模式。`,
+          en: `Tropical Sun ${sun.sign.en} / Moon ${moon.sign.en} highlights psychological drive and outward self-expression.`,
+        },
+      },
+      sideB: {
+        school: { 'zh-TW': '印度吠陀占星（恒星業力事件）', en: 'Vedic Jyotish (Karmic / Events)' },
+        citeId: 'E16',
+        stance: {
+          'zh-TW': `扣除 Lahiri 歲差 ${vedic.ayanamsaDeg.toFixed(2)}° 後，恒星月亮落「${vedic.siderealMoon.sign['zh-TW']}（${vedic.nakshatra.name['zh-TW']}）」，主實際命運事件與 ${curDasha.lord['zh-TW']} 大運主軸。`,
+          en: `Sidereal Moon in ${vedic.siderealMoon.sign.en} (${vedic.nakshatra.name.en}) governs tangible karmic events under ${curDasha.lord.en} Mahadasha.`,
+        },
+      },
+      resolutionAdvice: {
+        'zh-TW': '【雙軌並用口徑】兩者皆正確而非計算錯誤：看「內在性格動機與人際風格」採熱帶盤 [E14]，看「具體事件大運與業力節點」採吠陀大運 [E16]。',
+        en: '[Dual-Track Protocol] Both are astronomically exact: read [E14] for psychological style and [E16] for concrete karmic/Dasha timing.',
+      },
+    });
+  }
+
+  // Divergence Check 3: High outward drive vs Somatic/Energy pacing
+  divergences.push({
+    topic: { 'zh-TW': '外向推進野心 vs 身心節律負荷', en: 'Outward Ambition vs. Somatic Energy Bandwidth' },
+    sideA: {
+      school: { 'zh-TW': '太乙／流年推運進攻面', en: 'Taiyi & Annual Momentum' },
+      citeId: 'E11',
+      stance: {
+        'zh-TW': `${sanShiExtended.taiyi.stance['zh-TW']}，目標年具備明顯破局與升級動機。`,
+        en: `${sanShiExtended.taiyi.stance.en}—strong drive for breakthrough in ${targetYear}.`,
+      },
+    },
+    sideB: {
+      school: { 'zh-TW': '人類圖開放中心 × 七大脈輪', en: 'Human Design & 7 Chakras' },
+      citeId: 'E23',
+      stance: {
+        'zh-TW': `您有 ${humanDesign.openCenters.length} 個開放能量中心且優先需修復「${chakras.needsCareChakra['zh-TW']}」，若靠硬撐加班易觸發非自己消耗。`,
+        en: `${humanDesign.openCenters.length} open center(s) and ${chakras.needsCareChakra.en} need intentional recovery—hustle without rest triggers burnout.`,
+      },
+    },
+    resolutionAdvice: {
+      'zh-TW': '【節奏優先級】贏的關鍵不是「拼工時」，而是「抓高分月重拳出擊＋平常保護睡眠與獨處回血」，以高頻狀態替代低效勤奮。',
+      en: '[Pacing Rule] Win through precision timing rather than raw hours—sprint inside peak windows and fiercely guard sleep/recovery in between.',
+    },
+  });
+
+  // 3. 6-Theme East(13) × West(9) × Holistic(6) Tri-Pillar Consensus Rollup (28 Schools)
   const triPillarRollup: TriPillarRollupRow[] = [
     {
       domainId: 'identity',
       domainLabel: { 'zh-TW': '人物性格與天賦', en: 'Personality & Gifts' },
-      consensusCount: 22,
+      consensusCount: 25,
       easternSummary: {
-        'zh-TW': `八字「${bazi.geJu.name['zh-TW'].split('（')[0]}」、紫微命宮「${soulStarZh}」、稱骨「${boneWeight.weightDisplayZh}」、鐵板第 ${tieban.quarterHourKe} 刻。`,
-        en: `BaZi ${bazi.geJu.name.en}, Zi Wei ${soulStarZh}, Bone ${boneWeight.totalLiang} Liang.`,
+        'zh-TW': `八字「${bazi.geJu.name['zh-TW'].split('（')[0]}」、紫微命宮「${soulStarZh}」、河洛元堂第 ${heluoMeihua.heluo.yuantangLine} 爻、稱骨「${boneWeight.weightDisplayZh}」。`,
+        en: `BaZi ${bazi.geJu.name.en}, Zi Wei ${soulStarZh}, Heluo Line ${heluoMeihua.heluo.yuantangLine}, Bone ${boneWeight.totalLiang} Liang.`,
       },
       westernSummary: {
         'zh-TW': `太陽${sun.sign['zh-TW']}／月亮${moon.sign['zh-TW']}／上升${astrology.ascendant.sign['zh-TW']}、吠陀「${vedic.nakshatra.name['zh-TW'].split(' ')[0]}」、卡巴拉「${kabbalah.dominantSephirah.name['zh-TW'].split(' ')[1]}」。`,
@@ -1184,14 +1479,14 @@ export function buildMasterDigest(params: {
     {
       domainId: 'career',
       domainLabel: { 'zh-TW': '事業格局與舞台', en: 'Career & Calling' },
-      consensusCount: 21,
+      consensusCount: 24,
       easternSummary: {
-        'zh-TW': `喜用五行「${favZh}」、奇門開門「${qimen.domainVectors[0]?.direction['zh-TW']}」、八宅生氣方「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」。`,
-        en: `Favorable ${bazi.favorableElements.join('/')}, Qi Men ${qimen.domainVectors[0]?.direction.en}, BaZhai ${fengShui.auspiciousDirections[0]?.direction.en}.`,
+        'zh-TW': `喜用五行「${favZh}」、三式合一（共振 ${sanShiExtended.sanShiUnited.harmonyScore}%）、奇門「${qimen.bestDirection['zh-TW'].split('（')[0]}」、八宅生氣「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」。`,
+        en: `Favorable ${bazi.favorableElements.join('/')}, San Shi ${sanShiExtended.sanShiUnited.harmonyScore}%, Qi Men ${qimen.bestDirection.en}.`,
       },
       westernSummary: {
-        'zh-TW': `天頂「${astrology.midheaven.sign['zh-TW']}」、木星第 ${jupiter.house} 宮、吠陀「${curDasha.lord['zh-TW'].split(' ')[0]}大運」。`,
-        en: `${astrology.midheaven.sign.en} MC, Jupiter H${jupiter.house}, Vedic ${curDasha.lord.en} Mahadasha.`,
+        'zh-TW': `天頂「${astrology.midheaven.sign['zh-TW']}」、小限第 ${westernPredictive.profection.profectedHouse} 宮（${westernPredictive.profection.timeLord['zh-TW']}）、法達「${westernPredictive.firdaria.majorLord['zh-TW']}」大限。`,
+        en: `${astrology.midheaven.sign.en} MC, H${westernPredictive.profection.profectedHouse} Profection, ${westernPredictive.firdaria.majorLord.en} Firdaria.`,
       },
       holisticSummary: {
         'zh-TW': `基因志業天賦「${geneKeys.spheres[0].gift['zh-TW']}」、阿卡西「${enneagramAkashic.akashicArchetype['zh-TW'].replace('阿卡西', '')}」。`,
@@ -1205,14 +1500,14 @@ export function buildMasterDigest(params: {
     {
       domainId: 'wealth',
       domainLabel: { 'zh-TW': '財富與資產策略', en: 'Wealth & Cashflow' },
-      consensusCount: 20,
+      consensusCount: 23,
       easternSummary: {
-        'zh-TW': `紫微化祿落「${lu?.palace['zh-TW'] || '本命'}」、奇門生門「${qimen.domainVectors[1]?.direction['zh-TW']}」、流年八白財位。`,
-        en: `Zi Wei Hua Lu (${lu?.palace.en || 'Natal'}), Qi Men Life Door (${qimen.domainVectors[1]?.direction.en}).`,
+        'zh-TW': `紫微化祿落「${lu?.palace['zh-TW'] || '本命'}」、奇門生門「${qimen.domainVectors[1]?.direction['zh-TW']}」、金口貴神「${sanShiExtended.jinkou.guiShen['zh-TW']}」。`,
+        en: `Zi Wei Hua Lu (${lu?.palace.en || 'Natal'}), Qi Men Life Door, Jinkou ${sanShiExtended.jinkou.guiShen.en}.`,
       },
       westernSummary: {
-        'zh-TW': `生命靈數主命 ${numerology.lifePath} × 流年數 ${numerology.personalYear}、雷諾曼結局「${lenormand.cards[4].name['zh-TW']}」。`,
-        en: `Life Path ${numerology.lifePath} × Year ${numerology.personalYear}, Lenormand outcome ${lenormand.cards[4].name.en}.`,
+        'zh-TW': `生命靈數主命 ${numerology.lifePath} × 流年數 ${numerology.personalYear}、太陽返照第 ${westernPredictive.solarReturn.sunHouse} 宮、雷諾曼結局「${lenormand.cards[4].name['zh-TW']}」。`,
+        en: `LP ${numerology.lifePath} × PY ${numerology.personalYear}, SR Sun H${westernPredictive.solarReturn.sunHouse}, Lenormand ${lenormand.cards[4].name.en}.`,
       },
       holisticSummary: {
         'zh-TW': `基因珍珠繁榮密碼「${pearlKey.gift['zh-TW']}」、天使數字頻率「${angelOracle.primaryNumber}」。`,
@@ -1226,7 +1521,7 @@ export function buildMasterDigest(params: {
     {
       domainId: 'love',
       domainLabel: { 'zh-TW': '感情姻緣與人際', en: 'Love & Allies' },
-      consensusCount: 20,
+      consensusCount: 23,
       easternSummary: {
         'zh-TW': `紫微夫妻宮主星特質、奇門六合「${qimen.domainVectors[3]?.direction['zh-TW']}」、八宅延年「${fengShui.auspiciousDirections[2]?.direction['zh-TW']}」。`,
         en: `Zi Wei Spouse Palace, Qi Men Liu He (${qimen.domainVectors[3]?.direction.en}), BaZhai Yan Nian.`,
@@ -1247,14 +1542,14 @@ export function buildMasterDigest(params: {
     {
       domainId: 'health',
       domainLabel: { 'zh-TW': '身心健康與能量', en: 'Health & Energy' },
-      consensusCount: 21,
+      consensusCount: 24,
       easternSummary: {
         'zh-TW': `八字五行偏弱需調理臟腑、紫微疾厄宮、八宅天醫方「${fengShui.auspiciousDirections[1]?.direction['zh-TW']}」。`,
         en: `BaZi weakest element care, Zi Wei Health Palace, BaZhai Tian Yi (${fengShui.auspiciousDirections[1]?.direction.en}).`,
       },
       westernSummary: {
-        'zh-TW': `星盤元素偏重提醒作息平衡、盧恩與占星行運身心節律。`,
-        en: `Chart element balance & transit pacing cues.`,
+        'zh-TW': `星盤元素偏重提醒作息平衡、外行星行運與法達身心節律。`,
+        en: `Chart element balance & predictive pacing cues.`,
       },
       holisticSummary: {
         'zh-TW': `人類圖 ${humanDesign.openCenters.length} 個開放中心減壓、七大脈輪優先修復「${chakras.needsCareChakra['zh-TW']}」。`,
@@ -1267,28 +1562,28 @@ export function buildMasterDigest(params: {
     },
     {
       domainId: 'timing',
-      domainLabel: { 'zh-TW': `${targetYear} 流年與即時占卜`, en: `${targetYear} Timing & Oracles` },
-      consensusCount: 22,
+      domainLabel: { 'zh-TW': `${targetYear} 流年、推運與黃金擇日`, en: `${targetYear} Timing, Transits & Golden Dates` },
+      consensusCount: 26,
       easternSummary: {
-        'zh-TW': `易經「${iching.primary.nameZh}」、大六壬「${daLiuRen.keTi['zh-TW'].split('（')[0]}」、紫微流年「${ziwei.horoscope?.yearlyGanZhi || ''}」、玄空九紫落「${star9Dir}」。`,
-        en: `I Ching ${iching.primary.nameEn}, Da Liu Ren ${daLiuRen.keTi.en}, Period-9 Star 9 in ${star9Dir}.`,
+        'zh-TW': `三式合一（太乙第${sanShiExtended.taiyi.bureauNumber}局）、梅花「${heluoMeihua.meihua.tiYongRelation['zh-TW'].split('（')[0]}」、易經「${iching.primary.nameZh}」、首選吉日 ${topDate?.dateStr}。`,
+        en: `San Shi (Taiyi #${sanShiExtended.taiyi.bureauNumber}), Meihua (${heluoMeihua.meihua.tiYongRelation.en}), Top Date ${topDate?.dateStr}.`,
       },
       westernSummary: {
-        'zh-TW': `塔羅「${tarot.cards[tarot.cards.length - 1].name['zh-TW']}」、盧恩「${runes.drawn[1]?.symbol || runes.drawn[0].symbol}」、雷諾曼「${lenormand.cards[2].symbol}」、占星骰「${astroDice.planet.symbol}${astroDice.sign.symbol}」。`,
-        en: `Tarot ${tarot.cards[tarot.cards.length - 1].name.en}, Rune ${runes.drawn[1]?.symbol || runes.drawn[0].symbol}, AstroDice ${astroDice.planet.symbol}${astroDice.sign.symbol}.`,
+        'zh-TW': `太陽返照第 ${westernPredictive.solarReturn.sunHouse} 宮、小限第 ${westernPredictive.profection.profectedHouse} 宮、法達「${westernPredictive.firdaria.majorLord['zh-TW']}」、塔羅「${tarot.cards[tarot.cards.length - 1].name['zh-TW']}」。`,
+        en: `Solar Return H${westernPredictive.solarReturn.sunHouse}, H${westernPredictive.profection.profectedHouse} Profection, ${westernPredictive.firdaria.majorLord.en} Firdaria.`,
       },
       holisticSummary: {
         'zh-TW': `流年數 ${numerology.personalYear}、天使數字「${angelOracle.primaryNumber}」、12 流月高峰「${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')}」。`,
         en: `Personal Year ${numerology.personalYear}, Angel ${angelOracle.primaryNumber}, Peak months ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
       },
       unifiedVerdict: {
-        'zh-TW': `全年呈「擇時發力、穩中突破」走勢：${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 果斷收割，${cautionMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 沉澱守成即穩操勝券。`,
-        en: `Strategic pacing wins ${targetYear}: launch boldly in ${peakMonths.map((m) => m.monthLabel.en).join(', ')} and consolidate during ${cautionMonths.map((m) => m.monthLabel.en).join(' & ')}.`,
+        'zh-TW': `全年呈「擇時發力、穩中突破」走勢：近期善用 ${topDate?.dateStr} 啟動，全年鎖定 ${peakMonths.map((m) => m.monthLabel['zh-TW']).join('、')} 果斷收割！`,
+        en: `Strategic pacing wins ${targetYear}: initiate on ${topDate?.dateStr} and harvest boldly in ${peakMonths.map((m) => m.monthLabel.en).join(', ')}.`,
       },
     },
   ];
 
-  // 4. Q1 / Q2 / Q3 / Q4 Quarterly Roadmap (condensing 12 months cleanly)
+  // 4. Q1 / Q2 / Q3 / Q4 Quarterly Roadmap
   const quarters: { q: 'Q1' | 'Q2' | 'Q3' | 'Q4'; zh: string; en: string; idxs: [number, number, number] }[] = [
     { q: 'Q1', zh: 'Q1 春季（1–3月）', en: 'Q1 · Jan–Mar', idxs: [0, 1, 2] },
     { q: 'Q2', zh: 'Q2 夏季（4–6月）', en: 'Q2 · Apr–Jun', idxs: [3, 4, 5] },
@@ -1300,7 +1595,7 @@ export function buildMasterDigest(params: {
     const slice = qt.idxs.map((i) => monthlyForecast[i]).filter(Boolean);
     const avg = Math.round(slice.reduce((a, b) => a + b.score, 0) / Math.max(1, slice.length));
     const best = [...slice].sort((a, b) => b.score - a.score)[0];
-    const stance: BilingualText =
+    const stanceQt: BilingualText =
       avg >= 80
         ? { 'zh-TW': '全速衝刺・收割爆發期', en: 'Peak Offense & Harvest' }
         : avg >= 72
@@ -1313,7 +1608,7 @@ export function buildMasterDigest(params: {
       quarter: qt.q,
       label: { 'zh-TW': qt.zh, en: qt.en },
       avgScore: avg,
-      stance,
+      stance: stanceQt,
       summary: {
         'zh-TW': `本季亮點月份為「${best?.monthLabel['zh-TW']}（${best?.score}分・${best?.focusDomain['zh-TW']}）」。${best?.actionTip['zh-TW'] || ''}`,
         en: `Lead month: ${best?.monthLabel.en} (${best?.score}/100 · ${best?.focusDomain.en}). ${best?.actionTip.en || ''}`,
@@ -1321,41 +1616,51 @@ export function buildMasterDigest(params: {
     };
   });
 
-  // 5. Compact 24-School Clickable At-a-Glance Index
+  // 5. Compact 28-School Clickable At-a-Glance Index (Eastern 13, Western 9, Holistic 6)
   const schoolIndex: SchoolIndexItem[] = [
-    // Eastern 1-10
-    { id: 'school-1', number: 1, pillar: 'eastern', name: { 'zh-TW': '八字命理', en: 'BaZi' }, keyTag: { 'zh-TW': `${bazi.dayMaster.stem}日主 · ${bazi.geJu.name['zh-TW'].split('（')[0]}`, en: `${bazi.dayMaster.stem} · ${bazi.geJu.name.en.split('(')[0].trim()}` }, oneLiner: { 'zh-TW': `喜用五行「${favZh}」，現處穩定推進格局。`, en: `Favorable ${bazi.favorableElements.join('/')}.` } },
-    { id: 'school-2', number: 2, pillar: 'eastern', name: { 'zh-TW': '紫微斗數', en: 'Zi Wei' }, keyTag: { 'zh-TW': `${soulStarZh} · ${ziwei.fiveElementsClass['zh-TW']}`, en: ziwei.fiveElementsClass.en }, oneLiner: { 'zh-TW': `${ziwei.bodyPalaceName['zh-TW']}，${targetYear} 流年「${ziwei.horoscope?.yearlyGanZhi || ''}」飛星四化啟動。`, en: `${ziwei.bodyPalaceName.en}; ${targetYear} Flying Stars active.` } },
-    { id: 'school-3', number: 3, pillar: 'eastern', name: { 'zh-TW': '易經占卜', en: 'I Ching' }, keyTag: { 'zh-TW': `#${iching.primary.number} ${iching.primary.nameZh}${iching.relating ? ` → ${iching.relating.nameZh}` : ''}`, en: `#${iching.primary.number} ${iching.primary.nameEn}` }, oneLiner: { 'zh-TW': iching.primary.judgment['zh-TW'], en: iching.primary.judgment.en } },
-    { id: 'school-4', number: 4, pillar: 'eastern', name: { 'zh-TW': '奇門遁甲', en: 'Qi Men' }, keyTag: { 'zh-TW': `${qimen.dunType === 'Yang' ? '陽' : '陰'}遁${qimen.juNumber}局`, en: `${qimen.dunType} Ju ${qimen.juNumber}` }, oneLiner: { 'zh-TW': `最吉方位「${qimen.bestDirection['zh-TW'].split('（')[0]}」，宜順方布局。`, en: `Prime vector: ${qimen.bestDirection.en}.` } },
-    { id: 'school-5', number: 5, pillar: 'eastern', name: { 'zh-TW': '康熙姓名學', en: 'Nameology' }, keyTag: { 'zh-TW': nameology.available ? `人格 ${nameology.fiveGrids?.human.strokes} · 總格 ${nameology.fiveGrids?.total.strokes}` : '未輸入中文名', en: nameology.available ? `Human ${nameology.fiveGrids?.human.strokes} / Total ${nameology.fiveGrids?.total.strokes}` : 'Optional' }, oneLiner: { 'zh-TW': nameology.available ? `三才「${nameology.sanCai?.combination.split(' ')[0]}」` : '可於 Step 2 補填解鎖五格。', en: nameology.available ? `Three-Talent ${nameology.sanCai?.combination}` : 'Optional in Step 2.' } },
-    { id: 'school-6', number: 6, pillar: 'eastern', name: { 'zh-TW': '大六壬神課', en: 'Da Liu Ren' }, keyTag: { 'zh-TW': daLiuRen.keTi['zh-TW'].split('（')[0], en: daLiuRen.keTi.en.split('(')[0].trim() }, oneLiner: { 'zh-TW': `三傳「${daLiuRen.threeTransmissions.map((t) => t.branch).join(' → ')}」，終落「${daLiuRen.threeTransmissions[2].deity['zh-TW'].split('（')[0]}」。`, en: `3 Transmissions: ${daLiuRen.threeTransmissions.map((t) => t.branch).join(' → ')}.` } },
-    { id: 'school-7', number: 7, pillar: 'eastern', name: { 'zh-TW': '鐵板神數', en: 'Tieban' }, keyTag: { 'zh-TW': `第 ${tieban.quarterHourKe} 刻 · 條文 #${tieban.clauses[0].code}`, en: `Ke #${tieban.quarterHourKe} · #${tieban.clauses[0].code}` }, oneLiner: tieban.clauses[0].verse },
-    { id: 'school-8', number: 8, pillar: 'eastern', name: { 'zh-TW': '袁天罡稱骨', en: 'Bone Weight' }, keyTag: { 'zh-TW': boneWeight.weightDisplayZh, en: `${boneWeight.totalLiang} Liang` }, oneLiner: { 'zh-TW': boneWeight.tier['zh-TW'], en: boneWeight.tier.en } },
-    { id: 'school-9', number: 9, pillar: 'eastern', name: { 'zh-TW': '風水八宅飛星', en: 'Feng Shui' }, keyTag: { 'zh-TW': `${fengShui.mingGuaName['zh-TW'].split('（')[0]} · ${targetYear}九紫${star9Dir}`, en: `Kua ${fengShui.mingGuaNumber} · Star 9 ${star9Dir}` }, oneLiner: { 'zh-TW': `生氣吉方「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」、天醫方「${fengShui.auspiciousDirections[1]?.direction['zh-TW']}」。`, en: `Sheng Qi ${fengShui.auspiciousDirections[0]?.direction.en}.` } },
-    { id: 'school-10', number: 10, pillar: 'eastern', name: { 'zh-TW': '麻衣手面相', en: 'Palmistry/Face' }, keyTag: { 'zh-TW': palmistryFace.userProvided ? '實測相命合參' : '先天五行骨相', en: palmistryFace.userProvided ? 'Verified Match' : 'Innate Archetype' }, oneLiner: { 'zh-TW': palmistryFace.palmInsights[0]?.['zh-TW'].split('：')[0] || '', en: palmistryFace.palmInsights[0]?.en.split(':')[0] || '' } },
-    // Western 11-18
-    { id: 'school-11', number: 11, pillar: 'western', name: { 'zh-TW': '西洋熱帶占星', en: 'Tropical Astro' }, keyTag: { 'zh-TW': `日${sun.sign['zh-TW']} / 月${moon.sign['zh-TW']} / 升${astrology.ascendant.sign['zh-TW']}`, en: `${sun.sign.en} / ${moon.sign.en} / ${astrology.ascendant.sign.en}` }, oneLiner: { 'zh-TW': `天頂「${astrology.midheaven.sign['zh-TW']}」，木星擴張第 ${jupiter.house} 宮。`, en: `${astrology.midheaven.sign.en} MC, Jupiter H${jupiter.house}.` } },
-    { id: 'school-12', number: 12, pillar: 'western', name: { 'zh-TW': '印度吠陀占星', en: 'Vedic Jyotish' }, keyTag: { 'zh-TW': `${vedic.nakshatra.name['zh-TW'].split(' ')[0]} · ${curDasha.lord['zh-TW'].split(' ')[0]}大運`, en: `${vedic.nakshatra.name.en} · ${curDasha.lord.en}` }, oneLiner: { 'zh-TW': `Lahiri 歲差 ${vedic.ayanamsaDeg}°，恆星月亮「${vedic.siderealMoon.sign['zh-TW'].split(' ')[0]}」。`, en: `Sidereal Moon ${vedic.siderealMoon.sign.en}.` } },
-    { id: 'school-13', number: 13, pillar: 'western', name: { 'zh-TW': '78張塔羅牌', en: 'Tarot' }, keyTag: { 'zh-TW': tarot.cards[tarot.cards.length - 1].name['zh-TW'], en: tarot.cards[tarot.cards.length - 1].name.en }, oneLiner: { 'zh-TW': tarot.overallEnergy['zh-TW'], en: tarot.overallEnergy.en } },
-    { id: 'school-14', number: 14, pillar: 'western', name: { 'zh-TW': '雷諾曼36牌', en: 'Lenormand' }, keyTag: { 'zh-TW': `核心 ${lenormand.cards[2].symbol}${lenormand.cards[2].name['zh-TW']}`, en: `Pivot ${lenormand.cards[2].name.en}` }, oneLiner: { 'zh-TW': `終局落「${lenormand.cards[4].name['zh-TW']}（${lenormand.cards[4].keywords['zh-TW'].split('・')[0]}）」。`, en: `Outcome: ${lenormand.cards[4].name.en}.` } },
-    { id: 'school-15', number: 15, pillar: 'western', name: { 'zh-TW': '生命靈數', en: 'Numerology' }, keyTag: { 'zh-TW': `主命數 ${numerology.lifePath} · 流年 ${numerology.personalYear}`, en: `LP ${numerology.lifePath} · PY ${numerology.personalYear}` }, oneLiner: { 'zh-TW': numerology.personalYearTheme['zh-TW'].split('：')[0], en: numerology.personalYearTheme.en.split(':')[0] } },
-    { id: 'school-16', number: 16, pillar: 'western', name: { 'zh-TW': '卡巴拉生命樹', en: 'Kabbalah' }, keyTag: { 'zh-TW': kabbalah.dominantSephirah.name['zh-TW'], en: kabbalah.dominantSephirah.name.en }, oneLiner: { 'zh-TW': kabbalah.dominantSephirah.theme['zh-TW'], en: kabbalah.dominantSephirah.theme.en } },
-    { id: 'school-17', number: 17, pillar: 'western', name: { 'zh-TW': '北歐盧恩符文', en: 'Elder Runes' }, keyTag: { 'zh-TW': `${runes.drawn[1]?.symbol || runes.drawn[0].symbol} ${runes.drawn[1]?.name['zh-TW'] || runes.drawn[0].name['zh-TW']}`, en: `${runes.drawn[1]?.symbol || runes.drawn[0].symbol} ${runes.drawn[1]?.name.en || runes.drawn[0].name.en}` }, oneLiner: { 'zh-TW': runes.drawn[1]?.advice['zh-TW'] || runes.drawn[0].advice['zh-TW'], en: runes.drawn[1]?.advice.en || runes.drawn[0].advice.en } },
-    { id: 'school-18', number: 18, pillar: 'western', name: { 'zh-TW': '占星骰子', en: 'AstroDice' }, keyTag: { 'zh-TW': `${astroDice.planet.symbol}${astroDice.planet.name['zh-TW']} × ${astroDice.sign.symbol} × H${astroDice.house.number}`, en: `${astroDice.planet.symbol}${astroDice.planet.name.en} × ${astroDice.sign.symbol} × H${astroDice.house.number}` }, oneLiner: { 'zh-TW': `焦點場域：${astroDice.house.area['zh-TW']}`, en: `Arena: ${astroDice.house.area.en}` } },
-    // Holistic 19-24
-    { id: 'school-19', number: 19, pillar: 'holistic', name: { 'zh-TW': '人類圖', en: 'Human Design' }, keyTag: { 'zh-TW': `${humanDesign.type['zh-TW'].split(' ')[0]} · ${humanDesign.profile}`, en: `${humanDesign.typeCode} · ${humanDesign.profile}` }, oneLiner: { 'zh-TW': `內在權威「${humanDesign.authority['zh-TW'].split('（')[0]}」，${humanDesign.activeChannels.length} 條通道。`, en: `${humanDesign.authority.en.split('(')[0].trim()}, ${humanDesign.activeChannels.length} channel(s).` } },
-    { id: 'school-20', number: 20, pillar: 'holistic', name: { 'zh-TW': '基因天命', en: 'Gene Keys' }, keyTag: { 'zh-TW': `志業 #${geneKeys.spheres[0].gate}.${geneKeys.spheres[0].line} · 珍珠 #${pearlKey.gate}.${pearlKey.line}`, en: `Work #${geneKeys.spheres[0].gate} · Pearl #${pearlKey.gate}` }, oneLiner: { 'zh-TW': `轉化「${geneKeys.spheres[0].shadow['zh-TW']} → ${geneKeys.spheres[0].gift['zh-TW']}」。`, en: `${geneKeys.spheres[0].shadow.en} → ${geneKeys.spheres[0].gift.en}.` } },
-    { id: 'school-21', number: 21, pillar: 'holistic', name: { 'zh-TW': '瑪雅十三月亮曆', en: 'Mayan Calendar' }, keyTag: { 'zh-TW': `Kin ${mayan.kin} ${mayan.tone.name['zh-TW']}${mayan.seal.name['zh-TW']}`, en: `Kin ${mayan.kin} ${mayan.seal.name.en}` }, oneLiner: { 'zh-TW': `${mayan.wavespell.name['zh-TW']}波符｜${mayan.seal.keyword['zh-TW']}`, en: `${mayan.wavespell.name.en} Wavespell.` } },
-    { id: 'school-22', number: 22, pillar: 'holistic', name: { 'zh-TW': '七大脈輪掃描', en: '7 Chakras' }, keyTag: { 'zh-TW': `最旺：${chakras.dominantChakra['zh-TW'].split('（')[0]}`, en: `Peak: ${chakras.dominantChakra.en}` }, oneLiner: { 'zh-TW': `優先滋養「${chakras.needsCareChakra['zh-TW']}」。`, en: `Nourish ${chakras.needsCareChakra.en}.` } },
-    { id: 'school-23', number: 23, pillar: 'holistic', name: { 'zh-TW': '九型 × 阿卡西', en: 'Enneagram/Akashic' }, keyTag: { 'zh-TW': `${enneagramAkashic.typeName['zh-TW'].split(' ')[0]} (${enneagramAkashic.wing})`, en: `Type ${enneagramAkashic.wing}` }, oneLiner: { 'zh-TW': enneagramAkashic.akashicArchetype['zh-TW'], en: enneagramAkashic.akashicArchetype.en } },
-    { id: 'school-24', number: 24, pillar: 'holistic', name: { 'zh-TW': '天使數字神諭', en: 'Angel Oracle' }, keyTag: { 'zh-TW': `主頻 ${angelOracle.primaryNumber} · 輔頻 ${angelOracle.secondaryNumber}`, en: `Angel ${angelOracle.primaryNumber} / ${angelOracle.secondaryNumber}` }, oneLiner: { 'zh-TW': angelOracle.frequencyTitle['zh-TW'], en: angelOracle.frequencyTitle.en } },
+    // Eastern 1-13
+    { id: 'school-1', number: 1, pillar: 'eastern', name: { 'zh-TW': '八字命理 [E1]', en: 'BaZi [E1]' }, keyTag: { 'zh-TW': `${bazi.dayMaster.stem}日主 · ${bazi.geJu.name['zh-TW'].split('（')[0]}`, en: `${bazi.dayMaster.stem} · ${bazi.geJu.name.en.split('(')[0].trim()}` }, oneLiner: { 'zh-TW': `喜用五行「${favZh}」，現處穩定推進格局。`, en: `Favorable ${bazi.favorableElements.join('/')}.` } },
+    { id: 'school-2', number: 2, pillar: 'eastern', name: { 'zh-TW': '紫微斗數 [E2]', en: 'Zi Wei [E2]' }, keyTag: { 'zh-TW': `${soulStarZh} · ${ziwei.fiveElementsClass['zh-TW']}`, en: ziwei.fiveElementsClass.en }, oneLiner: { 'zh-TW': `${ziwei.bodyPalaceName['zh-TW']}，${targetYear} 流年「${ziwei.horoscope?.yearlyGanZhi || ''}」飛星四化啟動。`, en: `${ziwei.bodyPalaceName.en}; ${targetYear} Flying Stars active.` } },
+    { id: 'school-3', number: 3, pillar: 'eastern', name: { 'zh-TW': '易經六爻 [E3]', en: 'I Ching [E3]' }, keyTag: { 'zh-TW': `#${iching.primary.number} ${iching.primary.nameZh}${iching.relating ? ` → ${iching.relating.nameZh}` : ''}`, en: `#${iching.primary.number} ${iching.primary.nameEn}` }, oneLiner: { 'zh-TW': iching.primary.judgment['zh-TW'], en: iching.primary.judgment.en } },
+    { id: 'school-4', number: 4, pillar: 'eastern', name: { 'zh-TW': '奇門遁甲 [E4]', en: 'Qi Men [E4]' }, keyTag: { 'zh-TW': `${qimen.dunType === 'Yang' ? '陽' : '陰'}遁${qimen.juNumber}局`, en: `${qimen.dunType} Ju ${qimen.juNumber}` }, oneLiner: { 'zh-TW': `最吉方位「${qimen.bestDirection['zh-TW'].split('（')[0]}」，宜順方布局。`, en: `Prime vector: ${qimen.bestDirection.en}.` } },
+    { id: 'school-5', number: 5, pillar: 'eastern', name: { 'zh-TW': '康熙姓名學 [E5]', en: 'Nameology [E5]' }, keyTag: { 'zh-TW': nameology.available ? `人格 ${nameology.fiveGrids?.human.strokes} · 總格 ${nameology.fiveGrids?.total.strokes}` : '未輸入中文名', en: nameology.available ? `Human ${nameology.fiveGrids?.human.strokes} / Total ${nameology.fiveGrids?.total.strokes}` : 'Skipped' }, oneLiner: { 'zh-TW': nameology.available ? `三才「${nameology.sanCai?.combination.split(' ')[0]}」` : '可於 Step 2 補填解鎖五格。', en: nameology.available ? `Three-Talent ${nameology.sanCai?.combination}` : 'Optional in Step 2.' } },
+    { id: 'school-6', number: 6, pillar: 'eastern', name: { 'zh-TW': '大六壬神課 [E6]', en: 'Da Liu Ren [E6]' }, keyTag: { 'zh-TW': daLiuRen.keTi['zh-TW'].split('（')[0], en: daLiuRen.keTi.en.split('(')[0].trim() }, oneLiner: { 'zh-TW': `三傳「${daLiuRen.threeTransmissions.map((t) => t.branch).join(' → ')}」，終落「${daLiuRen.threeTransmissions[2].deity['zh-TW'].split('（')[0]}」。`, en: `3 Transmissions: ${daLiuRen.threeTransmissions.map((t) => t.branch).join(' → ')}.` } },
+    { id: 'school-7', number: 7, pillar: 'eastern', name: { 'zh-TW': '鐵板神數 [E7]', en: 'Tieban [E7]' }, keyTag: { 'zh-TW': `第 ${tieban.quarterHourKe} 刻 · 條文 #${tieban.clauses[0].code}`, en: `Ke #${tieban.quarterHourKe} · #${tieban.clauses[0].code}` }, oneLiner: tieban.clauses[0].verse },
+    { id: 'school-8', number: 8, pillar: 'eastern', name: { 'zh-TW': '袁天罡稱骨 [E8]', en: 'Bone Weight [E8]' }, keyTag: { 'zh-TW': boneWeight.weightDisplayZh, en: `${boneWeight.totalLiang} Liang` }, oneLiner: { 'zh-TW': boneWeight.tier['zh-TW'], en: boneWeight.tier.en } },
+    { id: 'school-9', number: 9, pillar: 'eastern', name: { 'zh-TW': '風水八宅飛星 [E9]', en: 'Feng Shui [E9]' }, keyTag: { 'zh-TW': `${fengShui.mingGuaName['zh-TW'].split('（')[0]} · ${targetYear}九紫${star9Dir}`, en: `Kua ${fengShui.mingGuaNumber} · Star 9 ${star9Dir}` }, oneLiner: { 'zh-TW': `生氣吉方「${fengShui.auspiciousDirections[0]?.direction['zh-TW']}」、天醫方「${fengShui.auspiciousDirections[1]?.direction['zh-TW']}」。`, en: `Sheng Qi ${fengShui.auspiciousDirections[0]?.direction.en}.` } },
+    { id: 'school-10', number: 10, pillar: 'eastern', name: { 'zh-TW': '麻衣手面相 [E10]', en: 'Palmistry/Face [E10]' }, keyTag: { 'zh-TW': palmistryFace.userProvided ? '實測相命合參' : '先天五行骨相', en: palmistryFace.userProvided ? 'Verified Match' : 'Innate Archetype' }, oneLiner: { 'zh-TW': palmistryFace.palmInsights[0]?.['zh-TW'].split('：')[0] || '', en: palmistryFace.palmInsights[0]?.en.split(':')[0] || '' } },
+    { id: 'school-25', number: 11, pillar: 'eastern', name: { 'zh-TW': '三式合一·太乙金口 [E11]', en: 'San Shi United [E11]' }, keyTag: { 'zh-TW': `太乙第${sanShiExtended.taiyi.bureauNumber}局 · 共振 ${sanShiExtended.sanShiUnited.harmonyScore}%`, en: `Taiyi #${sanShiExtended.taiyi.bureauNumber} · ${sanShiExtended.sanShiUnited.harmonyScore}%` }, oneLiner: { 'zh-TW': `金口貴神「${sanShiExtended.jinkou.guiShen['zh-TW']}」× ${sanShiExtended.taiyi.palaceName['zh-TW'].split('（')[0]}。`, en: `Jinkou ${sanShiExtended.jinkou.guiShen.en} × ${sanShiExtended.taiyi.palaceName.en}.` } },
+    { id: 'school-26', number: 12, pillar: 'eastern', name: { 'zh-TW': '河洛理數·梅花易 [E12]', en: 'Heluo & Meihua [E12]' }, keyTag: { 'zh-TW': `元堂第${heluoMeihua.heluo.yuantangLine}爻 · ${heluoMeihua.meihua.tiYongRelation['zh-TW'].split('（')[0]}`, en: `Line ${heluoMeihua.heluo.yuantangLine} · ${heluoMeihua.meihua.tiYongRelation.en.split('(')[0].trim()}` }, oneLiner: { 'zh-TW': `先天「${heluoMeihua.heluo.preHeavenHexagram['zh-TW']}」→ 後天「${heluoMeihua.heluo.postHeavenHexagram['zh-TW']}」。`, en: `Pre ${heluoMeihua.heluo.preHeavenHexagram.en} → Post ${heluoMeihua.heluo.postHeavenHexagram.en}.` } },
+    { id: 'school-27', number: 13, pillar: 'eastern', name: { 'zh-TW': '老黃曆·黃金擇日 [E13]', en: 'Auspicious Dates [E13]' }, keyTag: { 'zh-TW': `首選 ${topDate?.dateStr} (${topDate?.score}分)`, en: `Top ${topDate?.dateStr} (${topDate?.score})` }, oneLiner: { 'zh-TW': `${topDate?.lunarDateZh} ${topDate?.dayGanZhi}・${topDate?.zhiXing}日（已避沖本命）。`, en: `${topDate?.dayGanZhi} · Clash-shielded Golden Date.` } },
+
+    // Western 14-22
+    { id: 'school-11', number: 14, pillar: 'western', name: { 'zh-TW': '西洋熱帶占星 [E14]', en: 'Tropical Astro [E14]' }, keyTag: { 'zh-TW': `日${sun.sign['zh-TW']} / 月${moon.sign['zh-TW']} / 升${astrology.ascendant.sign['zh-TW']}`, en: `${sun.sign.en} / ${moon.sign.en} / ${astrology.ascendant.sign.en}` }, oneLiner: { 'zh-TW': `天頂「${astrology.midheaven.sign['zh-TW']}」，木星擴張第 ${jupiter.house} 宮。`, en: `${astrology.midheaven.sign.en} MC, Jupiter H${jupiter.house}.` } },
+    { id: 'school-28', number: 15, pillar: 'western', name: { 'zh-TW': '西洋深度推運四重奏 [E15]', en: 'Western Predictive [E15]' }, keyTag: { 'zh-TW': `小限H${westernPredictive.profection.profectedHouse} · 法達${westernPredictive.firdaria.majorLord['zh-TW'].split(' ')[0]}`, en: `Prof H${westernPredictive.profection.profectedHouse} · ${westernPredictive.firdaria.majorLord.en}` }, oneLiner: { 'zh-TW': `太陽返照太陽落第 ${westernPredictive.solarReturn.sunHouse} 宮，年度主星 ${westernPredictive.profection.timeLord['zh-TW']}。`, en: `Solar Return Sun H${westernPredictive.solarReturn.sunHouse}; Year Lord ${westernPredictive.profection.timeLord.en}.` } },
+    { id: 'school-12', number: 16, pillar: 'western', name: { 'zh-TW': '印度吠陀占星 [E16]', en: 'Vedic Jyotish [E16]' }, keyTag: { 'zh-TW': `${vedic.nakshatra.name['zh-TW'].split(' ')[0]} · ${curDasha.lord['zh-TW'].split(' ')[0]}大運`, en: `${vedic.nakshatra.name.en} · ${curDasha.lord.en}` }, oneLiner: { 'zh-TW': `Lahiri 歲差 ${vedic.ayanamsaDeg}°，恆星月亮「${vedic.siderealMoon.sign['zh-TW'].split(' ')[0]}」。`, en: `Sidereal Moon ${vedic.siderealMoon.sign.en}.` } },
+    { id: 'school-13', number: 17, pillar: 'western', name: { 'zh-TW': '78張塔羅牌 [E17]', en: 'Tarot [E17]' }, keyTag: { 'zh-TW': tarot.cards[tarot.cards.length - 1].name['zh-TW'], en: tarot.cards[tarot.cards.length - 1].name.en }, oneLiner: { 'zh-TW': tarot.overallEnergy['zh-TW'], en: tarot.overallEnergy.en } },
+    { id: 'school-14', number: 18, pillar: 'western', name: { 'zh-TW': '雷諾曼36牌 [E18]', en: 'Lenormand [E18]' }, keyTag: { 'zh-TW': `核心 ${lenormand.cards[2].symbol}${lenormand.cards[2].name['zh-TW']}`, en: `Pivot ${lenormand.cards[2].name.en}` }, oneLiner: { 'zh-TW': `終局落「${lenormand.cards[4].name['zh-TW']}（${lenormand.cards[4].keywords['zh-TW'].split('・')[0]}）」。`, en: `Outcome: ${lenormand.cards[4].name.en}.` } },
+    { id: 'school-15', number: 19, pillar: 'western', name: { 'zh-TW': '生命靈數 [E19]', en: 'Numerology [E19]' }, keyTag: { 'zh-TW': `主命數 ${numerology.lifePath} · 流年 ${numerology.personalYear}`, en: `LP ${numerology.lifePath} · PY ${numerology.personalYear}` }, oneLiner: { 'zh-TW': numerology.personalYearTheme['zh-TW'].split('：')[0], en: numerology.personalYearTheme.en.split(':')[0] } },
+    { id: 'school-16', number: 20, pillar: 'western', name: { 'zh-TW': '卡巴拉生命樹 [E20]', en: 'Kabbalah [E20]' }, keyTag: { 'zh-TW': kabbalah.dominantSephirah.name['zh-TW'], en: kabbalah.dominantSephirah.name.en }, oneLiner: { 'zh-TW': kabbalah.dominantSephirah.theme['zh-TW'], en: kabbalah.dominantSephirah.theme.en } },
+    { id: 'school-17', number: 21, pillar: 'western', name: { 'zh-TW': '北歐盧恩符文 [E21]', en: 'Elder Runes [E21]' }, keyTag: { 'zh-TW': `${runes.drawn[1]?.symbol || runes.drawn[0].symbol} ${runes.drawn[1]?.name['zh-TW'] || runes.drawn[0].name['zh-TW']}`, en: `${runes.drawn[1]?.symbol || runes.drawn[0].symbol} ${runes.drawn[1]?.name.en || runes.drawn[0].name.en}` }, oneLiner: { 'zh-TW': runes.drawn[1]?.advice['zh-TW'] || runes.drawn[0].advice['zh-TW'], en: runes.drawn[1]?.advice.en || runes.drawn[0].advice.en } },
+    { id: 'school-18', number: 22, pillar: 'western', name: { 'zh-TW': '占星骰子 [E22]', en: 'AstroDice [E22]' }, keyTag: { 'zh-TW': `${astroDice.planet.symbol}${astroDice.planet.name['zh-TW']} × ${astroDice.sign.symbol} × H${astroDice.house.number}`, en: `${astroDice.planet.symbol}${astroDice.planet.name.en} × ${astroDice.sign.symbol} × H${astroDice.house.number}` }, oneLiner: { 'zh-TW': `焦點場域：${astroDice.house.area['zh-TW']}`, en: `Arena: ${astroDice.house.area.en}` } },
+
+    // Holistic 23-28
+    { id: 'school-19', number: 23, pillar: 'holistic', name: { 'zh-TW': '人類圖 [E23]', en: 'Human Design [E23]' }, keyTag: { 'zh-TW': `${humanDesign.type['zh-TW'].split(' ')[0]} · ${humanDesign.profile}`, en: `${humanDesign.typeCode} · ${humanDesign.profile}` }, oneLiner: { 'zh-TW': `內在權威「${humanDesign.authority['zh-TW'].split('（')[0]}」，${humanDesign.activeChannels.length} 條通道。`, en: `${humanDesign.authority.en.split('(')[0].trim()}, ${humanDesign.activeChannels.length} channel(s).` } },
+    { id: 'school-20', number: 24, pillar: 'holistic', name: { 'zh-TW': '基因天命 [E24]', en: 'Gene Keys [E24]' }, keyTag: { 'zh-TW': `志業 #${geneKeys.spheres[0].gate}.${geneKeys.spheres[0].line} · 珍珠 #${pearlKey.gate}.${pearlKey.line}`, en: `Work #${geneKeys.spheres[0].gate} · Pearl #${pearlKey.gate}` }, oneLiner: { 'zh-TW': `轉化「${geneKeys.spheres[0].shadow['zh-TW']} → ${geneKeys.spheres[0].gift['zh-TW']}」。`, en: `${geneKeys.spheres[0].shadow.en} → ${geneKeys.spheres[0].gift.en}.` } },
+    { id: 'school-21', number: 25, pillar: 'holistic', name: { 'zh-TW': '瑪雅十三月亮曆 [E25]', en: 'Mayan Calendar [E25]' }, keyTag: { 'zh-TW': `Kin ${mayan.kin} ${mayan.tone.name['zh-TW']}${mayan.seal.name['zh-TW']}`, en: `Kin ${mayan.kin} ${mayan.seal.name.en}` }, oneLiner: { 'zh-TW': `${mayan.wavespell.name['zh-TW']}波符｜${mayan.seal.keyword['zh-TW']}`, en: `${mayan.wavespell.name.en} Wavespell.` } },
+    { id: 'school-22', number: 26, pillar: 'holistic', name: { 'zh-TW': '七大脈輪掃描 [E26]', en: '7 Chakras [E26]' }, keyTag: { 'zh-TW': `最旺：${chakras.dominantChakra['zh-TW'].split('（')[0]}`, en: `Peak: ${chakras.dominantChakra.en}` }, oneLiner: { 'zh-TW': `優先滋養「${chakras.needsCareChakra['zh-TW']}」。`, en: `Nourish ${chakras.needsCareChakra.en}.` } },
+    { id: 'school-23', number: 27, pillar: 'holistic', name: { 'zh-TW': '九型 × 阿卡西 [E27]', en: 'Enneagram/Akashic [E27]' }, keyTag: { 'zh-TW': `${enneagramAkashic.typeName['zh-TW'].split(' ')[0]} (${enneagramAkashic.wing})`, en: `Type ${enneagramAkashic.wing}` }, oneLiner: { 'zh-TW': enneagramAkashic.akashicArchetype['zh-TW'], en: enneagramAkashic.akashicArchetype.en } },
+    { id: 'school-24', number: 28, pillar: 'holistic', name: { 'zh-TW': '天使數字神諭 [E28]', en: 'Angel Oracle [E28]' }, keyTag: { 'zh-TW': `主頻 ${angelOracle.primaryNumber} · 輔頻 ${angelOracle.secondaryNumber}`, en: `Angel ${angelOracle.primaryNumber} / ${angelOracle.secondaryNumber}` }, oneLiner: { 'zh-TW': angelOracle.frequencyTitle['zh-TW'], en: angelOracle.frequencyTitle.en } },
   ];
 
   return {
+    directAnswer,
     oneSentenceVerdict,
     threeDos,
     threeDonts,
+    fourQuadrants,
+    convergences,
+    divergences,
     triPillarRollup,
     quarterlyRoadmap,
     schoolIndex,

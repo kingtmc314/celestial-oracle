@@ -375,3 +375,18 @@ export function calculateWesternPredictive(
     },
   };
 }
+
+/** Firdaria major-period lord for any age (75-year cycle repeats). Used by the life timeline. */
+export function firdariaMajorAt(
+  sect: 'day' | 'night',
+  age: number
+): { id: string; name: BilingualText } {
+  const seq = sect === 'day' ? FIRDARIA_DAY : FIRDARIA_NIGHT;
+  const a = ((age % 75) + 75) % 75;
+  let acc = 0;
+  for (const it of seq) {
+    if (a < acc + it.years) return { id: it.id, name: it.name };
+    acc += it.years;
+  }
+  return { id: seq[0].id, name: seq[0].name };
+}

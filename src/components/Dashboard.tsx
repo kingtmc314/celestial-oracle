@@ -18,6 +18,8 @@ import { useCountUp, useScrollReveal } from '@/lib/hooks';
 import { ELEMENT_AURA } from '@/lib/aura';
 import { CommandPalette, PaletteItem } from './CommandPalette';
 import { AskOraclePanel } from './AskOraclePanel';
+import { ToolsHub, TOOLS } from './tools/ToolsHub';
+import { VaultProfile } from '@/lib/vault';
 import { ResonanceRadar } from './charts/ResonanceRadar';
 import { MonthlyForecastChart } from './charts/MonthlyForecastChart';
 import { MasterDigestView } from './MasterDigestView';
@@ -65,6 +67,11 @@ interface Props {
   locale: Locale;
   onEditInputs: () => void;
   onRequery: (question: string, focus: FocusArea) => void;
+  vault: VaultProfile[];
+  onVaultAdd: (name: string) => void;
+  onVaultRemove: (id: string) => void;
+  onVaultImport: (profiles: VaultProfile[]) => void;
+  onVaultLoad: (p: VaultProfile) => void;
 }
 
 function ResonanceRing({ score, color }: { score: number; color: string }) {
@@ -96,9 +103,20 @@ function ResonanceRing({ score, color }: { score: number; color: string }) {
 }
 
 type PillarTab = 'all' | 'eastern' | 'western' | 'holistic';
-type ViewMode = 'digest' | 'dates' | 'full' | 'audit';
+type ViewMode = 'digest' | 'dates' | 'full' | 'audit' | 'tools';
 
-export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Props) {
+export function Dashboard({
+  report,
+  input,
+  locale,
+  onEditInputs,
+  onRequery,
+  vault,
+  onVaultAdd,
+  onVaultRemove,
+  onVaultImport,
+  onVaultLoad,
+}: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('digest');
   const [tab, setTab] = useState<PillarTab>('all');
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -161,6 +179,16 @@ export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Pr
       { id: 'm-full', group: zh ? '分頁' : 'Views', label: zh ? '❖ 完整 28 門派詳盤' : '❖ Full 28-School Charts', run: () => setViewMode('full') },
       { id: 'm-audit', group: zh ? '分頁' : 'Views', label: zh ? '🛡️ 口徑與依據卡' : '🛡️ Provenance Audit', run: () => setViewMode('audit') },
     ];
+    const toolItems: PaletteItem[] = TOOLS.map((t) => ({
+      id: `t-${t.id}`,
+      group: zh ? '進階工具' : 'Tools',
+      label: `${t.emoji} ${zh ? t.zh : t.en}`,
+      hint: zh ? t.dzh : t.den,
+      run: () => {
+        setViewMode('tools');
+        setTimeout(() => window.dispatchEvent(new CustomEvent('co:tool', { detail: t.id })), 60);
+      },
+    }));
     const actions: PaletteItem[] = [
       { id: 'a-top', group: zh ? '動作' : 'Actions', label: zh ? '回到頁面頂端' : 'Scroll to top', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
       { id: 'a-edit', group: zh ? '動作' : 'Actions', label: zh ? '修改出生資訊／重新抽牌' : 'Edit inputs / recast', run: onEditInputs },
@@ -172,7 +200,7 @@ export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Pr
       hint: s.keyTag[locale],
       run: () => handleJumpToSchool(s.id, s.pillar),
     }));
-    return [...modes, ...schools, ...actions];
+    return [...modes, ...toolItems, ...schools, ...actions];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report, locale]);
 
@@ -229,6 +257,7 @@ export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Pr
             { id: 'dates' as const, zh: '📅 黃金擇日 (挑日子)', en: '📅 Golden Date Picker' },
             { id: 'full' as const, zh: '❖ 完整 28 門派詳盤', en: '❖ Full 28-School Charts' },
             { id: 'audit' as const, zh: `🛡️ 口徑與依據卡 (${report.audit.dataCompletenessPct}%)`, en: `🛡️ Provenance Audit (${report.audit.dataCompletenessPct}%)` },
+            { id: 'tools' as const, zh: '🧰 進階工具 (9)', en: '🧰 Advanced Tools (9)' },
           ].map((m) => (
             <button
               key={m.id}
@@ -416,6 +445,20 @@ export function Dashboard({ report, input, locale, onEditInputs, onRequery }: Pr
             bazi={report.bazi}
             targetYear={report.inputEcho.targetYear}
             locale={locale}
+          />
+        )}
+
+        {/* MODE E: ADVANCED TOOLS (timeline, daily fortune, cycles, synastry, decision, floor plan, poster, vault) */}
+        {viewMode === 'tools' && (
+          <ToolsHub
+            report={report}
+            input={input}
+            locale={locale}
+            vault={vault}
+            onVaultAdd={onVaultAdd}
+            onVaultRemove={onVaultRemove}
+            onVaultImport={onVaultImport}
+            onVaultLoad={onVaultLoad}
           />
         )}
 

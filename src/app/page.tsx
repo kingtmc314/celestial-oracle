@@ -16,6 +16,7 @@ import { Dashboard } from '@/components/Dashboard';
 import { LandingHero } from '@/components/LandingHero';
 import { CosmicBackdrop } from '@/components/CosmicBackdrop';
 import { RitualLoader } from '@/components/RitualLoader';
+import { VaultProfile } from '@/lib/vault';
 
 function createInitialInput(): PredictionInput {
   return {
@@ -77,6 +78,7 @@ export default function HomePage() {
   const [wipedToast, setWipedToast] = useState(false);
   const [motionOn, setMotionOn] = useState(true);
   const [showTop, setShowTop] = useState(false);
+  const [vault, setVault] = useState<VaultProfile[]>([]);
   const pendingRef = useRef<FullPredictionReport | null>(null);
 
   useEffect(() => {
@@ -142,7 +144,21 @@ export default function HomePage() {
     startRitual(next, true);
   };
 
+  const handleVaultAdd = (name: string) => {
+    const snapshot: PredictionInput = JSON.parse(JSON.stringify(input));
+    setVault((v) => [...v, { id: `${Date.now()}-${v.length}`, name, createdAt: new Date().toISOString(), input: snapshot }]);
+  };
+  const handleVaultRemove = (id: string) => setVault((v) => v.filter((p) => p.id !== id));
+  const handleVaultImport = (profiles: VaultProfile[]) =>
+    setVault((v) => [...v, ...profiles.filter((p) => !v.some((x) => x.id === p.id))]);
+  const handleVaultLoad = (p: VaultProfile) => {
+    const next: PredictionInput = JSON.parse(JSON.stringify(p.input));
+    setInput(next);
+    startRitual(next, true);
+  };
+
   const handleBurnSession = () => {
+    setVault([]);
     setReport(null);
     setInput(createInitialInput());
     setWipedToast(true);
@@ -186,6 +202,11 @@ export default function HomePage() {
               locale={locale}
               onEditInputs={() => setReport(null)}
               onRequery={handleRequery}
+              vault={vault}
+              onVaultAdd={handleVaultAdd}
+              onVaultRemove={handleVaultRemove}
+              onVaultImport={handleVaultImport}
+              onVaultLoad={handleVaultLoad}
             />
           ) : (
             <>
@@ -216,9 +237,9 @@ export default function HomePage() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Back to top"
-          className="no-print anim-pop fixed bottom-5 right-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-[#d4af63]/55 bg-[#0b1022]/90 text-[#f0d593] shadow-[0_0_22px_rgba(212,175,99,0.3)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-[#d4af63]/20"
+          className="no-print anim-pop fixed bottom-3 right-3 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-[#d4af63]/50 bg-[#0b1022]/70 text-[#f0d593] opacity-80 shadow-[0_0_16px_rgba(212,175,99,0.25)] backdrop-blur transition hover:-translate-y-0.5 hover:opacity-100 sm:bottom-5 sm:right-5 sm:h-11 sm:w-11"
         >
-          <ArrowUp className="h-5 w-5" />
+          <ArrowUp className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
       )}
     </div>

@@ -189,7 +189,8 @@ export function calculateAuspiciousDates(
   bazi: BaZiResult,
   targetYear: number,
   purpose: DateSelectionPurpose = 'general',
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  partnerBazi?: BaZiResult
 ): AuspiciousDatesResult {
   const meta = DATE_PURPOSE_META[purpose];
   const currentYear = referenceDate.getFullYear();
@@ -207,7 +208,16 @@ export function calculateAuspiciousDates(
 
   const natalYearBranch = bazi.pillars.year.branch;
   const natalDayBranch = bazi.pillars.day.branch;
-  const favElements = bazi.favorableElements;
+  const partnerYearBranch = partnerBazi?.pillars.year.branch;
+  const partnerDayBranch = partnerBazi?.pillars.day.branch;
+  const sharedFav = partnerBazi
+    ? bazi.favorableElements.filter((e) => partnerBazi.favorableElements.includes(e))
+    : bazi.favorableElements;
+  const favElements = partnerBazi
+    ? sharedFav.length > 0
+      ? sharedFav
+      : Array.from(new Set([...bazi.favorableElements, ...partnerBazi.favorableElements]))
+    : bazi.favorableElements;
 
   const conditionEcho: BilingualText[] = [
     {
@@ -218,6 +228,14 @@ export function calculateAuspiciousDates(
       'zh-TW': `本命避沖規則：自動排除沖命主年支（${natalYearBranch}）與日支（${natalDayBranch}）的歲破／日破日`,
       en: `Natal Clash Shield: Excluding days clashing your Year Branch (${natalYearBranch}) or Day Branch (${natalDayBranch})`,
     },
+    ...(partnerBazi
+      ? [
+          {
+            'zh-TW': `雙人模式：同時避開沖犯對方年支（${partnerYearBranch}）與日支（${partnerDayBranch}）之日，喜用五行取兩人交集【${favElements.map((e) => EL_ZH[e]).join('／')}】`,
+            en: `Couple mode: also shielding the partner's Year (${partnerYearBranch}) and Day (${partnerDayBranch}) branches; favorable elements use the overlap of both charts.`,
+          },
+        ]
+      : []),
     {
       'zh-TW': `八字喜用加權：優先挑選日干或日支屬【${favElements.map((e) => EL_ZH[e]).join('／')}】之旺氣吉日，疊加老黃曆建除（${meta.goodZhiXing.join('、')}）與西洋月相`,
       en: `BaZi Resonance Boost: Prioritizing days carrying your favorable elements (${favElements.join('/')}), Almanac officers, and lunar phase alignment`,
@@ -243,8 +261,8 @@ export function calculateAuspiciousDates(
     const yi = lunar.getDayYi().map(toTrad);
     const ji = lunar.getDayJi().map(toTrad);
 
-    const clashesYear = chongBranch === natalYearBranch;
-    const clashesDay = chongBranch === natalDayBranch;
+    const clashesYear = chongBranch === natalYearBranch || (!!partnerYearBranch && chongBranch === partnerYearBranch);
+    const clashesDay = chongBranch === natalDayBranch || (!!partnerDayBranch && chongBranch === partnerDayBranch);
     const isPoDay = zhiXing === '破' || zhiXing === '閉' || yi.includes('諸事不宜') || yi.includes('餘事勿取');
 
     let score = 62;
